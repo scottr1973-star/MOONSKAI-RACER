@@ -1,17 +1,28 @@
 {
   "name": "MOONSKAI RACER",
-  "short_name": "Moonskai Racer",
-  "description": "Photorealistic alpine highway racing built 100% on the native Moonstone WebGL2 engine — zero Three.js.",
+  "short_name": "MOONSKAI RACER",
+  "description": "High-speed rival supercar racing built 100% on the native Moonskai Moonstone WebGL2 engine.",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
   "orientation": "landscape",
   "background_color": "#060b14",
   "theme_color": "#071224",
   "icons": [
     {
-      "src": "./assets/moonskai_logo.jpg",
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icon-512.png",
       "sizes": "512x512",
-      "type": "image/jpeg",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]

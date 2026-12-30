@@ -1,4 +1,4 @@
-// MOONSKAI RACER v2.2 — Pure Moonstone Native WebGL2 Rival Supercar Racing Engine (ZERO Three.js)
+// MOONSKAI RACER v2.6 — Pure Moonstone Native WebGL2 Rival Supercar Racing Engine (ZERO Three.js)
 // ZERO commuter/oncoming traffic: 4 competitive AI rival supercars + slipstream drafting + tire drift smoke!
 import {
   createCinematicRenderer,
@@ -55,6 +55,7 @@ const mpEls = {
 };
 const btnQual = document.getElementById('btn-qual');
 const btnSfx = document.getElementById('btn-sfx');
+const btnFull = document.getElementById('btn-full');
 const elWheel = document.getElementById('steering-wheel');
 const elWheelBadge = document.getElementById('wheel-badge');
 const ctrlPickerBtns = Array.from(document.querySelectorAll('#ctrl-picker .ctrl-opt'));
@@ -376,13 +377,13 @@ async function boot() {
     if (!isLandscape && angle === 180) raw = -raw;
     if (tiltZero === null) tiltZero = raw;
     const delta = raw - tiltZero;
-    const deadzone = 7.0;
-    const maxAngle = 42.0;
+    const deadzone = 3.0;
+    const maxAngle = 24.0;
     if (Math.abs(delta) < deadzone) {
       tiltTarget = 0;
     } else {
       const mag = Math.min(1, (Math.abs(delta) - deadzone) / (maxAngle - deadzone));
-      tiltTarget = -Math.sign(delta) * Math.pow(mag, 1.85);
+      tiltTarget = -Math.sign(delta) * Math.pow(mag, 1.15);
     }
   }
 
@@ -587,11 +588,53 @@ async function boot() {
     showBanner(camMode === 'cockpit' ? '1ST-PERSON ML-01 COCKPIT VIEW' : `CAMERA: ${camMode.toUpperCase()}`, '#4ee8ff');
   }
 
+  function isFullscreen() {
+    return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+  function syncFullscreenUI() {
+    if (!btnFull) return;
+    const fs = isFullscreen();
+    btnFull.textContent = fs ? 'EXIT FULL' : 'FULL';
+    btnFull.classList.toggle('highlight', !fs);
+  }
+  function enterFullscreen() {
+    const el = document.documentElement;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (req && !isFullscreen()) {
+      try {
+        const p = req.call(el);
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      } catch {}
+    }
+    try {
+      const lock = window.screen?.orientation?.lock;
+      if (typeof lock === 'function') lock.call(window.screen.orientation, 'landscape').catch(() => {});
+    } catch {}
+  }
+  function toggleFullscreen() {
+    if (isFullscreen()) {
+      const ex = document.exitFullscreen || document.webkitExitFullscreen;
+      if (ex) {
+        try {
+          const p = ex.call(document);
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch {}
+      }
+    } else {
+      enterFullscreen();
+    }
+  }
+  document.addEventListener('fullscreenchange', syncFullscreenUI);
+  document.addEventListener('webkitfullscreenchange', syncFullscreenUI);
+  if (btnFull) btnFull.onclick = toggleFullscreen;
+  syncFullscreenUI();
+
   btnStart.onclick = () => {
     playing = true;
     tiltZero = null;
     elSplash.classList.add('hidden');
     audio.start();
+    enterFullscreen();
     showBanner(`${world.cfg.name} • 5-CAR SUPERCAR GRID`, '#4ee8ff');
   };
   btnWeather.onclick = toggleWeather;
@@ -685,7 +728,7 @@ async function boot() {
       wheelSteer *= Math.exp(-11.0 * dt);
       if (Math.abs(wheelSteer) < 0.004) wheelSteer = 0;
     }
-    tiltSteer += (tiltTarget - tiltSteer) * Math.min(1, dt * 6.8);
+    tiltSteer += (tiltTarget - tiltSteer) * Math.min(1, dt * 9.5);
 
     const gp = pollHardwareWheelAndGamepad();
     const keySteer = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
@@ -695,7 +738,7 @@ async function boot() {
     if (gp && Math.abs(gp.steer) > 0.01) rawSteerIn = gp.steer;
     rawSteerIn = Math.max(-1, Math.min(1, rawSteerIn));
 
-    const steerLerp = Math.abs(rawSteerIn) > Math.abs(car.steerSmoothed) ? 7.5 : 11.5;
+    const steerLerp = Math.abs(rawSteerIn) > Math.abs(car.steerSmoothed) ? 9.5 : 13.0;
     car.steerSmoothed += (rawSteerIn - car.steerSmoothed) * Math.min(1, dt * steerLerp);
     if (Math.abs(car.steerSmoothed) < 0.004 && rawSteerIn === 0) car.steerSmoothed = 0;
     const steerIn = car.steerSmoothed;
@@ -739,11 +782,11 @@ async function boot() {
     car.flameTimer = Math.max(0, car.flameTimer - dt);
 
     const speedFactor = Math.min(1, Math.abs(car.speed) / 14);
-    const highSpeedDamp = 1 - Math.min(0.66, Math.abs(car.speed) / 105);
+    const highSpeedDamp = 1 - Math.min(0.55, Math.abs(car.speed) / 135);
     car.steerAngle += (steerIn * 0.38 - car.steerAngle) * Math.min(1, dt * 10);
 
     const driftActive = (driftKey || (Math.abs(steerIn) > 0.62 && car.speed > 38 && wetMode)) && car.speed > 18;
-    const turnRate = steerIn * (driftActive ? 1.58 : 1.06) * speedFactor * highSpeedDamp * (car.speed >= 0 ? 1 : -1);
+    const turnRate = steerIn * (driftActive ? 1.88 : 1.32) * speedFactor * highSpeedDamp * (car.speed >= 0 ? 1 : -1);
     car.yaw += turnRate * dt;
 
     const targetDrift = driftActive ? steerIn * 0.29 : steerIn * 0.04 * speedFactor;
