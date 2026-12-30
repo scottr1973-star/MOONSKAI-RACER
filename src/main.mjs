@@ -11,7 +11,8 @@ import {
   nativeCamera,
   nativeQuaternionFromEuler
 } from '../engine/native_scene/index.mjs';
-import { buildRoadTextures } from './textures.mjs';
+import { evaluateMultiplaneLayers } from '../engine/construction_math/index.mjs';
+import { buildRoadTextures, buildForgedCarbonTexture } from './textures.mjs';
 import {
   buildHeroCarMeshes,
   buildRivalSupercarMesh,
@@ -43,6 +44,13 @@ const btnPaint = document.getElementById('btn-paint');
 const btnCtrl = document.getElementById('btn-ctrl');
 const btnWeather = document.getElementById('btn-weather');
 const btnCam = document.getElementById('btn-cam');
+const btnFx = document.getElementById('btn-fx');
+const mpEls = {
+  far: document.getElementById('mp-far'),
+  mid: document.getElementById('mp-mid'),
+  near: document.getElementById('mp-near'),
+  glass: document.getElementById('mp-glass')
+};
 const btnQual = document.getElementById('btn-qual');
 const btnSfx = document.getElementById('btn-sfx');
 const elWheel = document.getElementById('steering-wheel');
@@ -68,6 +76,8 @@ const elCkLeds = Array.from(document.querySelectorAll('#ck-leds .ck-led'));
 const audio = createRacingAudio();
 const TRACK_ORDER = ['norikura', 'mojave', 'redwood', 'wangan'];
 const CAM_ORDER = ['chase', 'cockpit', 'low', 'hood'];
+const FX_ORDER = ['real', 'disney', 'vivid', 'clean'];
+const CAR_SCALE = 1.18;
 
 let bannerTimer = 0;
 function showBanner(text, color = '#3ae8ff') {
@@ -87,12 +97,14 @@ function fmtTime(sec) {
 async function boot() {
   const roadTexDry = buildRoadTextures(false);
   const roadTexWet = buildRoadTextures(true);
+  const forgedCarbonTex = buildForgedCarbonTexture();
 
   const urlParams = new URLSearchParams(location.search);
   let activeTrackId = TRACK_ORDER.includes(urlParams.get('track')) ? urlParams.get('track') : 'norikura';
   let liveryIdx = 0;
   let playing = urlParams.has('qa');
   let camMode = CAM_ORDER.includes(urlParams.get('cam')) ? urlParams.get('cam') : 'chase';
+  let fxMode = FX_ORDER.includes(urlParams.get('fx')) ? urlParams.get('fx') : 'real';
   let quality = compact ? 1 : 2;
   let wetMode = false;
   let simTime = 0;
@@ -126,6 +138,14 @@ async function boot() {
     document.body.classList.toggle('cockpit-wet', wetMode);
     btnCam.textContent = 'CAM: ' + camMode.toUpperCase();
     btnCam.classList.toggle('highlight', camMode === 'cockpit' || camMode === 'chase');
+  }
+
+  function syncFxUI() {
+    document.body.classList.toggle('disney-fx', fxMode === 'disney');
+    if (btnFx) {
+      btnFx.textContent = 'FX: ' + fxMode.toUpperCase();
+      btnFx.classList.toggle('highlight', fxMode !== 'clean');
+    }
   }
 
   function loadTrack(trackId) {
@@ -181,7 +201,7 @@ async function boot() {
     };
 
     const carRot = nativeQuaternionFromEuler(0, car.yaw, 0);
-    addNode('ml01-root', null, null, [car.x, car.y, car.z], carRot);
+    addNode('ml01-root', null, null, [car.x, car.y, car.z], carRot, [CAR_SCALE, CAR_SCALE, CAR_SCALE]);
     for (let li = 0; li < HERO_LIVERIES.length; li++) {
       addNode(`ml01-body-n-${li}`, `ml01-body-${li}`, 'ml01-root', [0, 0, 0], [0, 0, 0, 1], [1, 1, 1], li === liveryIdx);
     }
@@ -228,7 +248,8 @@ async function boot() {
       addNode(
         nid, mid, null,
         [sp.pos[0] + sp.right[0] * r.lane, sp.pos[1] + 0.08, sp.pos[2] + sp.right[2] * r.lane],
-        nativeQuaternionFromEuler(0, sp.yaw, 0)
+        nativeQuaternionFromEuler(0, sp.yaw, 0),
+        [CAR_SCALE, CAR_SCALE, CAR_SCALE]
       );
       rivals.push({
         ...r,
@@ -280,7 +301,9 @@ async function boot() {
       probe: terrainProbe || undefined,
       projectedTextures: {
         road: roadTexDry,
-        'road-wet': roadTexWet
+        'road-wet': roadTexWet,
+        'ml01-aero': forgedCarbonTex,
+        'ml01-wing': forgedCarbonTex
       }
     });
 
@@ -288,6 +311,7 @@ async function boot() {
     btnTrack.textContent = `TRACK: ${cfg.shortName}`;
     btnWeather.textContent = wetMode ? 'WET DUSK' : 'CLEAR SUN';
     syncCameraUI();
+    syncFxUI();
     for (const b of trackPickerBtns) b.classList.toggle('selected', b.dataset.track === activeTrackId);
   }
 
@@ -477,6 +501,7 @@ async function boot() {
     if (e.code === 'KeyC') cycleCamera();
     if (e.code === 'KeyR') resetCarOnTrack();
     if (e.code === 'KeyM') toggleWeather();
+    if (e.code === 'KeyF') cycleFx();
   });
   window.addEventListener('keyup', e => {
     if (keyMap[e.code]) keys[keyMap[e.code]] = false;
@@ -553,7 +578,21 @@ async function boot() {
     showBanner(`${world.cfg.name} • 5-CAR SUPERCAR GRID`, '#4ee8ff');
   };
   btnWeather.onclick = toggleWeather;
+  function cycleFx() {
+    const nextIdx = (FX_ORDER.indexOf(fxMode) + 1) % FX_ORDER.length;
+    fxMode = FX_ORDER[nextIdx];
+    syncFxUI();
+    const desc = {
+      real: 'MOONSTONE CINEMA • CONTACT BOUNCE + ANAMORPHIC FLARE + DOF',
+      disney: 'MOONSTONE DISNEY MULTIPLANE LAYER • 4-DEPTH OPTICAL PARALLAX',
+      vivid: 'MOONSTONE VIVID • HIGH-CONTRAST MOTORSPORT GRADE',
+      clean: 'MOONSTONE REFERENCE • ZERO-DOF TELEMETRY SHARP'
+    };
+    showBanner(desc[fxMode], fxMode === 'disney' ? '#ffb86c' : '#4ee8ff');
+    renderFrame();
+  }
   btnCam.onclick = cycleCamera;
+  if (btnFx) btnFx.onclick = cycleFx;
   btnQual.onclick = () => {
     quality = (quality + 1) % 3;
     btnQual.textContent = 'QUAL: ' + ['ECO', 'BAL', 'HIGH'][quality];
@@ -709,14 +748,15 @@ async function boot() {
 
     const near = spline.nearestPoint(car.x, car.z, car.splineIdx);
     car.splineIdx = near.idx;
-    const maxLat = world.cfg.roadHalfWidth - 0.85;
+    // ZERO shoulder drag: ride the full paved shoulder & apex kerbs at 100% speed!
+    const maxLat = world.cfg.roadHalfWidth + 0.55;
     if (Math.abs(near.lateral) > maxLat) {
       const sign = Math.sign(near.lateral);
       const push = Math.abs(near.lateral) - maxLat;
       car.x -= near.right[0] * sign * push;
       car.z -= near.right[2] * sign * push;
-      car.speed *= 0.94;
-      car.driftAngle *= 0.6;
+      car.speed *= 0.996;
+      car.driftAngle *= 0.88;
     }
 
     const targetY = near.y + 0.08;
@@ -747,7 +787,7 @@ async function boot() {
     }
 
     const flameShow = car.flameTimer > 0.01;
-    const flameStretch = flameShow ? (0.85 + Math.random() * 0.65) : 0.001;
+    const flameStretch = flameShow ? (0.72 + Math.random() * 0.42) : 0.001;
     const ops = [
       {
         type: 'updateNode',
@@ -756,7 +796,7 @@ async function boot() {
           transform: {
             position: [car.x, car.y, car.z],
             rotation: nativeQuaternionFromEuler(car.pitch, car.yaw + car.driftAngle, car.roll),
-            scale: [1, 1, 1]
+            scale: [CAR_SCALE, CAR_SCALE, CAR_SCALE]
           }
         }
       },
@@ -830,7 +870,7 @@ async function boot() {
           transform: {
             position: [rx, ry, rz],
             rotation: nativeQuaternionFromEuler(sp.pitch, sp.yaw, 0),
-            scale: [1, 1, 1]
+            scale: [CAR_SCALE, CAR_SCALE, CAR_SCALE]
           }
         }
       });
@@ -853,10 +893,10 @@ async function boot() {
       }
 
       // Clean door-to-door bump physics (never ruins your run)
-      if (d < 2.55) {
+      if (d < 2.85) {
         const nx = (car.x - rx) / (d || 1), nz = (car.z - rz) / (d || 1);
-        car.x += nx * (2.60 - d);
-        car.z += nz * (2.60 - d);
+        car.x += nx * (2.90 - d);
+        car.z += nz * (2.90 - d);
         car.speed *= 0.90;
         showBanner('DOOR TO DOOR!', '#ffbe2e');
       }
@@ -904,22 +944,23 @@ async function boot() {
 
     let eye, target, fov;
     if (camMode === 'cockpit') {
-      eye = [car.x + fx * 0.72, car.y + 1.15, car.z + fz * 0.72];
-      target = [car.x + fx * 28, car.y + 0.98 + car.pitch * 8.5, car.z + fz * 28];
-      fov = 68 + speedRatio * 12;
+      eye = [car.x + fx * 0.84, car.y + 1.34, car.z + fz * 0.84];
+      target = [car.x + fx * 28, car.y + 1.12 + car.pitch * 8.5, car.z + fz * 28];
+      fov = 64 + speedRatio * 10;
     } else if (camMode === 'hood') {
-      eye = [car.x + fx * 0.35, car.y + 1.18, car.z + fz * 0.35];
-      target = [car.x + fx * 26, car.y + 0.92 + car.pitch * 8, car.z + fz * 26];
-      fov = 66 + speedRatio * 14;
+      eye = [car.x + fx * 0.42, car.y + 1.38, car.z + fz * 0.42];
+      target = [car.x + fx * 26, car.y + 1.08 + car.pitch * 8, car.z + fz * 26];
+      fov = 62 + speedRatio * 11;
     } else if (camMode === 'low') {
-      // Aggressive LaFerrari / 458 low-slung rear diffuser pursuit camera
-      eye = [car.x - fx * 4.45, car.y + 1.32, car.z - fz * 4.45];
-      target = [car.x + fx * 14, car.y + 0.90, car.z + fz * 14];
-      fov = 64 + speedRatio * 15;
+      // Assetto Corsa / LaFerrari low-slung telephoto pursuit camera (full rear diffuser & tires in frame!)
+      eye = [car.x - fx * (5.85 + speedRatio * 0.45), car.y + 1.52, car.z - fz * (5.85 + speedRatio * 0.45)];
+      target = [car.x + fx * 16, car.y + 1.05, car.z + fz * 16];
+      fov = 53 + speedRatio * 7;
     } else {
-      eye = [car.x - fx * (5.65 + speedRatio * 0.8), car.y + 2.12, car.z - fz * (5.65 + speedRatio * 0.8)];
-      target = [car.x + fx * 12, car.y + 1.02, car.z + fz * 12];
-      fov = 61 + speedRatio * 14;
+      // Planted true-scale supercar chase framing (full 1.18x car framed cleanly, zero clipping!)
+      eye = [car.x - fx * (6.65 + speedRatio * 0.65), car.y + 2.22, car.z - fz * (6.65 + speedRatio * 0.65)];
+      target = [car.x + fx * 15, car.y + 1.08, car.z + fz * 15];
+      fov = 52 + speedRatio * 8;
     }
 
     const cam = nativeCamera({ eye, target, up: [0, 1, 0], type: 'perspective', fov, near: 0.2, far: 1200 });
@@ -951,8 +992,19 @@ async function boot() {
     const realm = wetMode ? 'dusk' : cfg.realm;
     const sun = sunPosition(wetMode ? Math.min(cfg.sunEl, 10) : cfg.sunEl, cfg.sunAz);
 
+    // Moonstone Native Post-Processing & Film Profiles (unlocking Contact Bounce, Anamorphic Flare & Thin-Lens DOF!)
+    const fxConfig = fxMode === 'disney'
+      ? { finish: { profile: 'vivid', strength: 0.48, threshold: 0.70 }, focus: 0 }
+      : fxMode === 'vivid'
+        ? { finish: { profile: 'vivid', strength: 0.62, threshold: 0.66 }, focus: 6.6 }
+        : fxMode === 'clean'
+          ? { finish: { profile: 'reference', strength: 0.25, threshold: 0.80 }, focus: 0 }
+          : { finish: { profile: 'cinema', strength: 0.44, threshold: 0.72 }, focus: 0 };
+
     lastRenderMetrics = renderer.render(graph, cam, {
-      finish: true,
+      finish: fxConfig.finish,
+      focus: camMode === 'cockpit' ? 0 : fxConfig.focus,
+      temporal: true,
       realm,
       quality,
       airDensity: wetMode ? Math.max(cfg.airDensity, 0.0072) : cfg.airDensity,
@@ -961,14 +1013,33 @@ async function boot() {
       clouds: wetMode ? [28, 18, 0.74] : cfg.clouds,
       surfacePresets,
       shadows: quality > 0,
+      shadowCenter: [car.x, car.y, car.z],
       shadowRadius: 115,
       sun,
       lights: carLights,
       lightColors: carLightColors,
-      speed: Math.abs(car.speed) * 0.48
+      speed: Math.abs(car.speed) * 0.55
     });
 
-    elStats.textContent = `MOONSTONE NATIVE WebGL2 • ${cfg.shortName} • 4 RIVAL SUPERCARS • ${lastRenderMetrics.triangles || 0} tris • ZERO Three.js`;
+    // Live Moonstone Disney Multiplane Camera Layer evaluation (evaluateMultiplaneLayers)
+    if (fxMode === 'disney') {
+      const mpCamX = Math.sin(yawCam * 1.4) * 52 + car.steerSmoothed * 28;
+      const mpCamY = car.pitch * 90 + Math.sin(simTime * 0.6) * 4;
+      const evaluated = evaluateMultiplaneLayers([
+        { id: 'far',   depth: 36, x: 0, y: 0, scale: 1.04 },
+        { id: 'mid',   depth: 16, x: (simTime * 4) % 90 - 45, y: 0, scale: 1.02 },
+        { id: 'near',  depth: 7,  x: 0, y: 0, scale: 1.01 },
+        { id: 'glass', depth: 2,  x: 0, y: 0, scale: 1.00 }
+      ], { camera: [mpCamX, mpCamY], focalDistance: 10 });
+      for (const layer of evaluated) {
+        const el = mpEls[layer.id];
+        if (el) {
+          el.style.transform = `translate3d(${layer.x.toFixed(1)}px, ${layer.y.toFixed(1)}px, 0) scale(${(1 + (layer.scale - 0.5) * 0.08).toFixed(3)})`;
+        }
+      }
+    }
+
+    elStats.textContent = `MOONSTONE NATIVE WebGL2 • ${cfg.shortName} • FX:${fxMode.toUpperCase()} • ${lastRenderMetrics.triangles || 0} tris • ZERO Three.js`;
     frames++;
   }
 
@@ -979,6 +1050,7 @@ async function boot() {
     setCamera(mode) { if (CAM_ORDER.includes(mode)) { camMode = mode; syncCameraUI(); renderFrame(); } },
     setQuality(q) { quality = q; renderFrame(); },
     setControlMode(m) { setControlMode(m, true); renderFrame(); },
+    setFxMode(m) { if (FX_ORDER.includes(m)) { fxMode = m; syncFxUI(); renderFrame(); } },
     driveDemo(speedMps = 56, nitro = true, steerVal = 0, drift = false) {
       playing = true;
       elSplash.classList.add('hidden');
@@ -997,6 +1069,7 @@ async function boot() {
       livery: HERO_LIVERIES[liveryIdx].id,
       wetMode,
       camMode,
+      fxMode,
       quality,
       controlMode,
       position: car.position,

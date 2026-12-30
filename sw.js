@@ -1,5 +1,5 @@
-const CACHE = 'moonskai-racer-v2-2';
-const ASSETS = [
+const CACHE = 'moonskai-racer-v2-3';
+const CORE = [
   './',
   './index.html',
   './manifest.webmanifest',
@@ -11,24 +11,24 @@ const ASSETS = [
   './src/audio.mjs'
 ];
 
-self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting()));
 });
 
-self.addEventListener('activate', e => {
-  e.waitUntil(
+self.addEventListener('activate', event => {
+  event.waitUntil(
     caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
 
-self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(
-    caches.match(e.request).then(cached => cached || fetch(e.request).then(res => {
-      if (res.ok && e.request.url.startsWith(self.location.origin)) {
+self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET') return;
+  event.respondWith(
+    caches.match(event.request).then(cached => cached || fetch(event.request).then(res => {
+      if (res.ok && new URL(event.request.url).origin === location.origin) {
         const copy = res.clone();
-        caches.open(CACHE).then(c => c.put(e.request, copy));
+        caches.open(CACHE).then(c => c.put(event.request, copy));
       }
       return res;
     }).catch(() => cached))

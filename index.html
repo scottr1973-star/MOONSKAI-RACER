@@ -27,6 +27,17 @@
       touch-action: none;
     }
     #viewport { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    /* Moonstone Disney Multiplane Camera Layer (driven live by evaluateMultiplaneLayers) */
+    #disney-multiplane {
+      position: fixed; inset: 0; pointer-events: none; z-index: 4;
+      opacity: 0; transition: opacity 0.28s ease; overflow: hidden;
+    }
+    body.disney-fx #disney-multiplane { opacity: 1; }
+    .mp-plane {
+      position: absolute; left: -12%; top: -8%; width: 124%; height: 116%;
+      will-change: transform; pointer-events: none;
+    }
+
 
     /* =====================================================================
        PHOTOREALISTIC 1ST-PERSON ML-01 HYPERCAR COCKPIT HUD (CAM: COCKPIT)
@@ -343,11 +354,16 @@
       .hud-btn { padding: 4px 7px; font-size: 9.5px; border-radius: 6px; }
       #hud-banner { top: 56px; font-size: 13px; padding: 4px 12px; }
 
-      /* Dock Tachometer cleanly at Bottom-Center between wheel & pedals (ZERO overlap!) */
-      .tach, body.controls-visible .tach {
-        right: auto; left: 50%; bottom: 24px;
-        transform: translateX(-50%);
-        min-width: 146px; padding: 5px 10px;
+      /* Dock Tachometer OFF the hero vehicle — tucked at right edge beside pedals! */
+      .tach {
+        right: 10px; left: auto; bottom: 18px;
+        transform: none;
+        min-width: 126px; padding: 4px 8px;
+      }
+      body.controls-visible .tach {
+        right: 124px; left: auto; bottom: 24px;
+        transform: none;
+        min-width: 116px; padding: 4px 8px;
       }
       #hud-speed { font-size: 24px; }
       #hud-gear { font-size: 16px; padding: 1px 7px; min-width: 28px; }
@@ -393,6 +409,47 @@
 </head>
 <body>
   <canvas id="viewport"></canvas>
+  <!-- MOONSTONE DISNEY MULTIPLANE CAMERA LAYER (4 Optical-Depth Parallax Planes) -->
+  <div id="disney-multiplane" aria-hidden="true">
+    <svg id="mp-far" class="mp-plane" viewBox="0 0 1600 900" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="mpSkyTint" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#1c4c8c" stop-opacity="0.22" />
+          <stop offset="55%" stop-color="#ffad5c" stop-opacity="0.14" />
+          <stop offset="100%" stop-color="#0a1628" stop-opacity="0" />
+        </linearGradient>
+      </defs>
+      <rect width="1600" height="440" fill="url(#mpSkyTint)" />
+      <path d="M-80,410 L140,295 L320,355 L520,248 L740,330 L960,232 L1190,322 L1420,260 L1680,365 L1680,480 L-80,480 Z"
+            fill="rgba(26, 46, 84, 0.24)" />
+    </svg>
+    <svg id="mp-mid" class="mp-plane" viewBox="0 0 1600 900" preserveAspectRatio="none">
+      <ellipse cx="320" cy="145" rx="260" ry="38" fill="rgba(255, 240, 220, 0.16)" />
+      <ellipse cx="1180" cy="128" rx="310" ry="42" fill="rgba(255, 232, 205, 0.15)" />
+      <path d="M-80,445 Q240,378 520,418 T1120,398 T1680,432 L1680,505 L-80,505 Z"
+            fill="rgba(42, 68, 108, 0.16)" />
+    </svg>
+    <svg id="mp-near" class="mp-plane" viewBox="0 0 1600 900" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="mpMist" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#76c4ff" stop-opacity="0" />
+          <stop offset="50%" stop-color="#b8e2ff" stop-opacity="0.11" />
+          <stop offset="100%" stop-color="#76c4ff" stop-opacity="0" />
+        </linearGradient>
+      </defs>
+      <rect x="0" y="340" width="1600" height="190" fill="url(#mpMist)" />
+    </svg>
+    <svg id="mp-glass" class="mp-plane" viewBox="0 0 1600 900" preserveAspectRatio="none">
+      <defs>
+        <radialGradient id="mpFrame" cx="50%" cy="54%" r="64%">
+          <stop offset="68%" stop-color="#000" stop-opacity="0" />
+          <stop offset="100%" stop-color="#071224" stop-opacity="0.34" />
+        </radialGradient>
+      </defs>
+      <rect width="1600" height="900" fill="url(#mpFrame)" />
+    </svg>
+  </div>
+
 
   <!-- PHOTOREALISTIC 1ST-PERSON ML-01 HYPERCAR COCKPIT HUD -->
   <div id="cockpit-hud" aria-hidden="true">
@@ -632,6 +689,7 @@
       <button class="hud-btn highlight" id="btn-ctrl">CTRL: WHEEL</button>
       <button class="hud-btn" id="btn-weather">ALPINE SUN</button>
       <button class="hud-btn highlight" id="btn-cam">CAM: CHASE</button>
+      <button class="hud-btn highlight" id="btn-fx">FX: REAL</button>
       <button class="hud-btn" id="btn-qual">QUAL: HIGH</button>
       <button class="hud-btn" id="btn-sfx">SFX: ON</button>
     </div>
@@ -717,7 +775,7 @@
           <button class="ctrl-opt" data-ctrl="off" type="button">OFF (PC WHEEL<br>/ KEYS)</button>
         </div>
         <button class="start-btn" id="btn-start">IGNITE ENGINE</button>
-        <div class="keys-hint">WASD / Arrows • Space: Drift • Shift: Nitro • C: Cam (incl. Cockpit) • M: Dry/Wet</div>
+        <div class="keys-hint">WASD / Arrows • Space: Drift • Shift: Nitro • C: Cam • F: Moonstone FX (Real/Disney/Vivid) • M: Dry/Wet</div>
       </div>
     </div>
   </div>

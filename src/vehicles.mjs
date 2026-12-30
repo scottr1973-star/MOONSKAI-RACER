@@ -1,12 +1,12 @@
-// MOONSKAI RACER v2.2 — Sculpted 11-Station Moonskai Labs ML-01 Hypercar, 4 Rival Supercars & Drift Smoke
+// MOONSKAI RACER v2.3 — Sculpted 14-Station Moonskai Labs ML-01 Hypercar, 4 Rival Supercars & Drift Smoke
 // Pure moonskai.mesh.v1 geometry — ZERO Three.js.
 import { createMeshDocument, validateMeshDocument } from '../engine/mesh_authoring/index.mjs';
 
 export const HERO_LIVERIES = [
-  { id: 'sapphire', name: 'ML-01 SAPPHIRE', color: '#0c46c9', accent: '#36e0ff' },
+  { id: 'sapphire', name: 'ML-01 SAPPHIRE', color: '#0d4be0', accent: '#36e0ff' },
   { id: 'stealth',  name: 'ML-01 STEALTH',  color: '#1b222e', accent: '#36e0ff' },
-  { id: 'crimson',  name: 'ML-01 CRIMSON',  color: '#b81424', accent: '#ff9638' },
-  { id: 'solar',    name: 'ML-01 SOLAR GT', color: '#d9a408', accent: '#1a202c' }
+  { id: 'crimson',  name: 'ML-01 CRIMSON',  color: '#c41426', accent: '#ff9638' },
+  { id: 'solar',    name: 'ML-01 SOLAR GT', color: '#e0a808', accent: '#1a202c' }
 ];
 
 function makeMesh(name, materials) {
@@ -70,7 +70,7 @@ function addLoft(mesh, stations, matIdx = 0, capFront = true, capRear = true) {
   }
 }
 
-function addCylinderX(mesh, cx, cy, cz, radius, width, segs = 18, matIdx = 0) {
+function addCylinderX(mesh, cx, cy, cz, radius, width, segs = 20, matIdx = 0) {
   const hx = width * 0.5;
   const base = mesh.vertices.length;
   for (let i = 0; i < segs; i++) {
@@ -114,6 +114,23 @@ function addCylinderZ(mesh, cx, cy, cz, radius, length, segs = 12, matIdx = 0) {
   mesh.faces.push({ v: backCap, m: matIdx });
 }
 
+/**
+ * Tapered conical flame plume along +Z (compact realistic afterburner cone, never a chunky yellow tube).
+ */
+function addTaperedFlameZ(mesh, cx, cy, zStart, length, rBase, rMid, rTip, segs = 10, matIdx = 0) {
+  const zMid = zStart + length * 0.42;
+  const zEnd = zStart + length;
+  const ring = (z, r) => {
+    const pts = [];
+    for (let i = 0; i < segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r, z]);
+    }
+    return pts;
+  };
+  addLoft(mesh, [ring(zStart, rBase), ring(zMid, rMid), ring(zEnd, rTip)], matIdx, false, true);
+}
+
 function makeHypercarRing(z, bottomY, rockerY, waistY, fenderY, deckY, bottomW, waistW, fenderW, deckW) {
   return [
     [-bottomW, bottomY, z],
@@ -128,70 +145,87 @@ function makeHypercarRing(z, bottomY, rockerY, waistY, fenderY, deckY, bottomW, 
   ];
 }
 
-export function buildHeroCarMeshes(liveryColor = '#0c46c9') {
+export function buildHeroCarMeshes(liveryColor = '#0d4be0') {
   const body = makeMesh('ML01_Body', [
-    { name: 'ClearcoatPaint', color: liveryColor, metallic: 0.36, roughness: 0.20, smooth: true }
+    { name: 'ClearcoatPaint', color: liveryColor, metallic: 0.42, roughness: 0.16, smooth: true }
   ]);
+  // 14 high-resolution sculpted aerodynamic stations for genuine hypercar haunches & pinched waist
   const stations = [
-    makeHypercarRing(-2.38, 0.16, 0.22, 0.32, 0.40, 0.42, 0.68, 0.80, 0.84, 0.56),
-    makeHypercarRing(-2.02, 0.15, 0.28, 0.48, 0.62, 0.58, 0.88, 0.98, 1.02, 0.78),
-    makeHypercarRing(-1.48, 0.15, 0.32, 0.58, 0.74, 0.68, 0.94, 1.04, 1.08, 0.84),
-    makeHypercarRing(-0.98, 0.16, 0.30, 0.56, 0.74, 0.73, 0.92, 1.00, 1.03, 0.82),
-    makeHypercarRing(-0.28, 0.16, 0.28, 0.54, 0.76, 0.76, 0.90, 0.95, 0.99, 0.80),
-    makeHypercarRing( 0.42, 0.16, 0.30, 0.60, 0.82, 0.80, 0.95, 1.03, 1.09, 0.88),
-    makeHypercarRing( 1.05, 0.17, 0.34, 0.66, 0.90, 0.84, 0.98, 1.08, 1.13, 0.92),
-    makeHypercarRing( 1.62, 0.19, 0.36, 0.68, 0.89, 0.85, 0.96, 1.05, 1.10, 0.90),
-    makeHypercarRing( 2.08, 0.23, 0.40, 0.66, 0.86, 0.84, 0.88, 0.98, 1.02, 0.84),
-    makeHypercarRing( 2.30, 0.28, 0.44, 0.65, 0.84, 0.84, 0.82, 0.92, 0.95, 0.78)
+    makeHypercarRing(-2.44, 0.15, 0.21, 0.29, 0.36, 0.38, 0.64, 0.78, 0.82, 0.54),
+    makeHypercarRing(-2.18, 0.14, 0.25, 0.42, 0.54, 0.50, 0.84, 0.96, 1.00, 0.74),
+    makeHypercarRing(-1.84, 0.14, 0.29, 0.52, 0.68, 0.61, 0.93, 1.04, 1.09, 0.84),
+    makeHypercarRing(-1.42, 0.14, 0.32, 0.59, 0.76, 0.67, 0.96, 1.07, 1.12, 0.87),
+    makeHypercarRing(-1.02, 0.15, 0.30, 0.57, 0.75, 0.72, 0.93, 1.02, 1.06, 0.83),
+    makeHypercarRing(-0.56, 0.15, 0.28, 0.54, 0.75, 0.75, 0.89, 0.96, 1.00, 0.80),
+    makeHypercarRing(-0.04, 0.15, 0.28, 0.55, 0.77, 0.77, 0.89, 0.96, 1.01, 0.81),
+    makeHypercarRing( 0.48, 0.16, 0.31, 0.62, 0.84, 0.81, 0.96, 1.06, 1.12, 0.89),
+    makeHypercarRing( 0.96, 0.16, 0.34, 0.68, 0.92, 0.85, 1.00, 1.12, 1.17, 0.94),
+    makeHypercarRing( 1.38, 0.17, 0.36, 0.70, 0.92, 0.86, 0.99, 1.11, 1.16, 0.94),
+    makeHypercarRing( 1.76, 0.19, 0.38, 0.69, 0.90, 0.86, 0.96, 1.06, 1.11, 0.91),
+    makeHypercarRing( 2.08, 0.22, 0.41, 0.67, 0.87, 0.85, 0.90, 1.00, 1.04, 0.86),
+    makeHypercarRing( 2.28, 0.26, 0.44, 0.66, 0.85, 0.84, 0.85, 0.95, 0.98, 0.81),
+    makeHypercarRing( 2.38, 0.30, 0.46, 0.65, 0.83, 0.83, 0.80, 0.90, 0.93, 0.77)
   ];
   addLoft(body, stations, 0, true, true);
-  addBox(body, -1.07, 0.86, -0.58, 0.19, 0.08, 0.22, 0);
-  addBox(body,  1.07, 0.86, -0.58, 0.19, 0.08, 0.22, 0);
-  addBox(body, -0.58, 0.96, 1.24, 0.12, 0.18, 0.92, 0);
-  addBox(body,  0.58, 0.96, 1.24, 0.12, 0.18, 0.92, 0);
+  // Sculpted aero wing mirrors
+  addBox(body, -1.11, 0.87, -0.58, 0.20, 0.075, 0.22, 0);
+  addBox(body,  1.11, 0.87, -0.58, 0.20, 0.075, 0.22, 0);
+  // Flying buttresses flanking the recessed glass engine bay
+  addBox(body, -0.62, 0.97, 1.24, 0.13, 0.19, 1.04, 0);
+  addBox(body,  0.62, 0.97, 1.24, 0.13, 0.19, 1.04, 0);
+  // Rear ducktail lip
+  addBox(body, 0, 0.87, 2.30, 1.66, 0.05, 0.16, 0);
   validateMeshDocument(body);
 
   const aero = makeMesh('ML01_AeroCarbon', [
-    { name: 'ForgedCarbon', color: '#151921', metallic: 0.30, roughness: 0.30, smooth: false },
-    { name: 'TintedGlass',  color: '#0b1420', metallic: 0.52, roughness: 0.08, smooth: true },
-    { name: 'PlateTrim',    color: '#e8eef5', metallic: 0.10, roughness: 0.38, smooth: false }
+    { name: 'ForgedCarbon', color: '#141820', metallic: 0.34, roughness: 0.26, smooth: false },
+    { name: 'TintedGlass',  color: '#09121e', metallic: 0.62, roughness: 0.06, smooth: true },
+    { name: 'PlateTrim',    color: '#e8eef5', metallic: 0.12, roughness: 0.35, smooth: false }
   ]);
+  // Wrap-around fighter-jet teardrop canopy + glass engine cover
   const canopy = [
-    [[-0.62, 0.72, -1.06], [0.62, 0.72, -1.06], [0.54, 0.90, -0.90], [-0.54, 0.90, -0.90]],
-    [[-0.70, 0.76, -0.28], [0.70, 0.76, -0.28], [0.54, 1.15, -0.28], [-0.54, 1.15, -0.28]],
-    [[-0.66, 0.80,  0.52], [0.66, 0.80,  0.52], [0.46, 1.12,  0.52], [-0.46, 1.12,  0.52]],
-    [[-0.50, 0.83,  1.58], [0.50, 0.83,  1.58], [0.32, 0.92,  1.58], [-0.32, 0.92,  1.58]]
+    [[-0.63, 0.71, -1.10], [0.63, 0.71, -1.10], [0.54, 0.89, -0.92], [-0.54, 0.89, -0.92]],
+    [[-0.72, 0.75, -0.28], [0.72, 0.75, -0.28], [0.55, 1.15, -0.28], [-0.55, 1.15, -0.28]],
+    [[-0.68, 0.80,  0.54], [0.68, 0.80,  0.54], [0.47, 1.12,  0.54], [-0.47, 1.12,  0.54]],
+    [[-0.52, 0.84,  1.66], [0.52, 0.84,  1.66], [0.34, 0.92,  1.66], [-0.34, 0.92,  1.66]]
   ];
   addLoft(aero, canopy, 1, true, true);
-  addBox(aero, 0, 0.11, -2.24, 2.08, 0.05, 0.58, 0);
-  addBox(aero, -1.04, 0.18, -2.14, 0.04, 0.14, 0.36, 0);
-  addBox(aero,  1.04, 0.18, -2.14, 0.04, 0.14, 0.36, 0);
-  addBox(aero, -1.02, 0.14, 0.05, 0.12, 0.07, 2.52, 0);
-  addBox(aero,  1.02, 0.14, 0.05, 0.12, 0.07, 2.52, 0);
-  addBox(aero, -1.04, 0.44, 0.48, 0.06, 0.34, 0.54, 0);
-  addBox(aero,  1.04, 0.44, 0.48, 0.06, 0.34, 0.54, 0);
-  addBox(aero, 0, 1.14, 0.10, 0.24, 0.06, 0.88, 0);
-  addBox(aero, 0, 1.00, 1.12, 0.05, 0.22, 1.02, 0);
-  for (let i = 0; i < 4; i++) addBox(aero, 0, 0.88 - i * 0.015, 0.92 + i * 0.24, 0.86, 0.03, 0.12, 0);
-  addBox(aero, 0, 0.22, 2.24, 1.88, 0.19, 0.30, 0);
-  for (const fx of [-0.78, -0.46, -0.16, 0.16, 0.46, 0.78]) addBox(aero, fx, 0.18, 2.28, 0.045, 0.26, 0.38, 0);
-  addBox(aero, -0.46, 1.09, 2.04, 0.055, 0.46, 0.24, 0);
-  addBox(aero,  0.46, 1.09, 2.04, 0.055, 0.46, 0.24, 0);
-  addBox(aero, -1.07, 1.24, 2.14, 0.045, 0.32, 0.48, 0);
-  addBox(aero,  1.07, 1.24, 2.14, 0.045, 0.32, 0.48, 0);
-  addBox(aero, 0, 0.56, 2.31, 1.64, 0.26, 0.05, 0);
-  addBox(aero, 0, 0.52, 2.34, 0.44, 0.13, 0.02, 2);
+  // Front splitter + dive canards + side skirts + deep side radiator intakes
+  addBox(aero, 0, 0.10, -2.28, 2.16, 0.048, 0.60, 0);
+  addBox(aero, -1.08, 0.18, -2.16, 0.042, 0.14, 0.38, 0);
+  addBox(aero,  1.08, 0.18, -2.16, 0.042, 0.14, 0.38, 0);
+  addBox(aero, -1.04, 0.13, 0.05, 0.13, 0.065, 2.58, 0);
+  addBox(aero,  1.04, 0.13, 0.05, 0.13, 0.065, 2.58, 0);
+  addBox(aero, -1.06, 0.45, 0.46, 0.065, 0.36, 0.58, 0);
+  addBox(aero,  1.06, 0.45, 0.46, 0.065, 0.36, 0.58, 0);
+  // Roof snorkel scoop & central dorsal shark-fin stabilizer
+  addBox(aero, 0, 1.15, 0.10, 0.25, 0.065, 0.90, 0);
+  addBox(aero, 0, 1.01, 1.14, 0.048, 0.23, 1.06, 0);
+  // Rear engine-bay carbon louvers
+  for (let i = 0; i < 5; i++) addBox(aero, 0, 0.90 - i * 0.014, 0.88 + i * 0.22, 0.88, 0.026, 0.11, 0);
+  // Deep F1-style rear carbon diffuser & 6 vertical venturi strakes
+  addBox(aero, 0, 0.21, 2.31, 1.94, 0.20, 0.32, 0);
+  for (const fx of [-0.82, -0.50, -0.18, 0.18, 0.50, 0.82]) addBox(aero, fx, 0.17, 2.35, 0.042, 0.27, 0.40, 0);
+  // Swan-neck wing pylons & endplates
+  addBox(aero, -0.48, 1.10, 2.08, 0.052, 0.47, 0.24, 0);
+  addBox(aero,  0.48, 1.10, 2.08, 0.052, 0.47, 0.24, 0);
+  addBox(aero, -1.11, 1.25, 2.18, 0.044, 0.33, 0.50, 0);
+  addBox(aero,  1.11, 1.25, 2.18, 0.044, 0.33, 0.50, 0);
+  // Rear mesh fascia + license plate backing
+  addBox(aero, 0, 0.56, 2.38, 1.72, 0.27, 0.05, 0);
+  addBox(aero, 0, 0.52, 2.41, 0.44, 0.13, 0.02, 2);
   validateMeshDocument(aero);
 
+  // Active Forged-Carbon Rear GT Wing
   const wing = makeMesh('ML01_Wing', [
-    { name: 'WingCarbon', color: '#161b24', metallic: 0.38, roughness: 0.22, smooth: false }
+    { name: 'WingCarbon', color: '#161b24', metallic: 0.40, roughness: 0.20, smooth: false }
   ]);
-  const wx = 1.06, wy = 1.31, wz = 2.14, wd = 0.22, wt = 0.032;
+  const wx = 1.10, wy = 1.32, wz = 2.18, wd = 0.23, wt = 0.032;
   wing.vertices.push(
     [-wx, wy - wt, wz - wd], [wx, wy - wt, wz - wd],
     [wx, wy + wt, wz - wd], [-wx, wy + wt, wz - wd],
     [-wx, wy - wt, wz + wd], [wx, wy - wt, wz + wd],
-    [wx, wy + wt + 0.035, wz + wd], [-wx, wy + wt + 0.035, wz + wd]
+    [wx, wy + wt + 0.038, wz + wd], [-wx, wy + wt + 0.038, wz + wd]
   );
   wing.faces.push(
     { v: [3, 2, 1, 0], m: 0 }, { v: [4, 5, 6, 7], m: 0 },
@@ -200,75 +234,76 @@ export function buildHeroCarMeshes(liveryColor = '#0c46c9') {
   );
   validateMeshDocument(wing);
 
+  // Razor-sharp LED Lighting Signature (rear full-width bar + F1 rain light + DRLs + endplate accents)
   const lights = makeMesh('ML01_Lights', [
-    { name: 'TailRed',   color: '#ff1a24', emissive: '#ff1820', metallic: 0.1, roughness: 0.15 },
-    { name: 'HeadWhite', color: '#eef8ff', emissive: '#d8f2ff', metallic: 0.1, roughness: 0.10 },
-    { name: 'CyanLED',   color: '#34e8ff', emissive: '#1cc8ff', metallic: 0.1, roughness: 0.15 }
+    { name: 'TailRed',   color: '#ff1824', emissive: '#ff1620', metallic: 0.1, roughness: 0.12 },
+    { name: 'HeadWhite', color: '#eef8ff', emissive: '#dcf4ff', metallic: 0.1, roughness: 0.08 },
+    { name: 'CyanLED',   color: '#34e8ff', emissive: '#1cc8ff', metallic: 0.1, roughness: 0.14 }
   ]);
-  addBox(lights, 0, 0.72, 2.32, 1.82, 0.068, 0.04, 0);
-  addBox(lights, 0, 0.28, 2.34, 0.08, 0.09, 0.04, 0);
-  addBox(lights, -0.60, 0.67, 2.325, 0.44, 0.028, 0.04, 1);
-  addBox(lights,  0.60, 0.67, 2.325, 0.44, 0.028, 0.04, 1);
-  addBox(lights, -0.74, 0.56, -2.18, 0.42, 0.065, 0.16, 1);
-  addBox(lights,  0.74, 0.56, -2.18, 0.42, 0.065, 0.16, 1);
-  addBox(lights, -0.76, 0.61, -2.17, 0.40, 0.022, 0.14, 2);
-  addBox(lights,  0.76, 0.61, -2.17, 0.40, 0.022, 0.14, 2);
-  addBox(lights, -1.08, 1.24, 2.37, 0.02, 0.24, 0.02, 2);
-  addBox(lights,  1.08, 1.24, 2.37, 0.02, 0.24, 0.02, 2);
+  addBox(lights, 0, 0.73, 2.39, 1.88, 0.062, 0.04, 0);
+  addBox(lights, 0, 0.27, 2.42, 0.075, 0.085, 0.04, 0);
+  addBox(lights, -0.62, 0.68, 2.395, 0.44, 0.024, 0.04, 1);
+  addBox(lights,  0.62, 0.68, 2.395, 0.44, 0.024, 0.04, 1);
+  addBox(lights, -0.76, 0.56, -2.24, 0.44, 0.062, 0.16, 1);
+  addBox(lights,  0.76, 0.56, -2.24, 0.44, 0.062, 0.16, 1);
+  addBox(lights, -0.78, 0.61, -2.23, 0.42, 0.022, 0.14, 2);
+  addBox(lights,  0.78, 0.61, -2.23, 0.42, 0.022, 0.14, 2);
+  addBox(lights, -1.12, 1.25, 2.42, 0.02, 0.25, 0.02, 2);
+  addBox(lights,  1.12, 1.25, 2.42, 0.02, 0.25, 0.02, 2);
   validateMeshDocument(lights);
 
+  // Quad Heat-Blued Titanium Exhaust Tips
   const exhaust = makeMesh('ML01_Exhaust', [
-    { name: 'Titanium', color: '#8f9eb2', metallic: 0.90, roughness: 0.18, smooth: true },
-    { name: 'HeatBlue', color: '#3884d8', emissive: '#144488', metallic: 0.80, roughness: 0.24, smooth: true }
+    { name: 'Titanium', color: '#9aaac0', metallic: 0.92, roughness: 0.16, smooth: true },
+    { name: 'HeatBlue', color: '#3884d8', emissive: '#144488', metallic: 0.82, roughness: 0.22, smooth: true }
   ]);
   for (const ex of [-0.30, -0.10, 0.10, 0.30]) {
-    addCylinderZ(exhaust, ex, 0.36, 2.31, 0.068, 0.18, 12, 0);
-    addCylinderZ(exhaust, ex, 0.36, 2.36, 0.052, 0.06, 10, 1);
+    addCylinderZ(exhaust, ex, 0.36, 2.38, 0.066, 0.18, 12, 0);
+    addCylinderZ(exhaust, ex, 0.36, 2.43, 0.050, 0.06, 10, 1);
   }
   validateMeshDocument(exhaust);
 
-  // Dual-stage Orange-Gold outer flame + Electric Cyan-Blue afterburner core!
+  // Sleek Tapered Conical Flame Plumes (realistic short blue-core + tapered amber tip — NO bulky yellow cylinders!)
   const flames = makeMesh('ML01_Flames', [
-    { name: 'AfterburnerCore', color: '#66f2ff', emissive: '#38dcff', metallic: 0.0, roughness: 0.15, smooth: true },
-    { name: 'FireOuter',       color: '#ff8a18', emissive: '#ff5a00', metallic: 0.0, roughness: 0.25, smooth: true }
+    { name: 'AfterburnerCore', color: '#78f4ff', emissive: '#3ae2ff', metallic: 0.0, roughness: 0.12, smooth: true },
+    { name: 'FireOuter',       color: '#ff7818', emissive: '#ff4800', metallic: 0.0, roughness: 0.22, smooth: true }
   ]);
   for (const ex of [-0.30, -0.10, 0.10, 0.30]) {
-    addCylinderZ(flames, ex, 0.36, 2.74, 0.044, 0.72, 10, 0);
-    addCylinderZ(flames, ex, 0.36, 2.90, 0.066, 0.56, 10, 1);
+    addTaperedFlameZ(flames, ex, 0.36, 2.44, 0.36, 0.036, 0.024, 0.005, 10, 0);
+    addTaperedFlameZ(flames, ex, 0.36, 2.46, 0.54, 0.048, 0.032, 0.006, 10, 1);
   }
   validateMeshDocument(flames);
 
+  // Forged Multi-Spoke Alloy Wheel + Perforated Rotor + Sapphire Brake Caliper
   const wheel = makeMesh('ML01_Wheel', [
-    { name: 'TireRubber',  color: '#121519', metallic: 0.05, roughness: 0.84, smooth: true },
-    { name: 'ForgedAlloy', color: '#9aa8ba', metallic: 0.88, roughness: 0.20, smooth: true },
-    { name: 'BlueCaliper', color: '#1472ff', metallic: 0.55, roughness: 0.26, smooth: false }
+    { name: 'TireRubber',  color: '#111418', metallic: 0.04, roughness: 0.86, smooth: true },
+    { name: 'ForgedAlloy', color: '#a8b6c8', metallic: 0.90, roughness: 0.18, smooth: true },
+    { name: 'BlueCaliper', color: '#1478ff', metallic: 0.58, roughness: 0.24, smooth: false },
+    { name: 'BrakeRotor',  color: '#5a6370', metallic: 0.84, roughness: 0.32, smooth: true }
   ]);
-  addCylinderX(wheel, 0, 0, 0, 0.355, 0.31, 18, 0);
-  addCylinderX(wheel, 0, 0, 0, 0.245, 0.325, 16, 1);
-  addCylinderX(wheel, 0, 0, 0, 0.085, 0.34, 10, 1);
-  addBox(wheel, 0, 0.12, -0.10, 0.18, 0.13, 0.09, 2);
+  addCylinderX(wheel, 0, 0, 0, 0.36, 0.32, 20, 0);
+  addCylinderX(wheel, 0, 0, 0, 0.25, 0.332, 18, 1);
+  addCylinderX(wheel, 0, 0, 0, 0.19, 0.31, 14, 3);
+  addCylinderX(wheel, 0, 0, 0, 0.085, 0.348, 10, 1);
+  addBox(wheel, 0, 0.13, -0.11, 0.19, 0.13, 0.09, 2);
   validateMeshDocument(wheel);
 
   return { body, aero, wing, lights, exhaust, flames, wheel };
 }
 
 /**
- * Builds 4 distinct exotic Rival Supercars (ZERO commuter traffic / vans / SUVs):
- * - 'italia' : Gold mid-engine Italian supercar (458-inspired)
- * - 'sv'     : Matte-Black sharp wedge hypercar (Aventador SV-inspired)
- * - 'gt3'    : Teal widebody track coupe with swan-neck GT wing
- * - 'skyline': Silver/Blue JDM street legend with twin stripes & quad round tails
+ * Builds 4 distinct exotic Rival Supercars (ZERO commuter traffic / vans / SUVs).
  */
 export function buildRivalSupercarMesh(name, paintHex, style = 'italia') {
   const m = makeMesh(name, [
-    { name: 'Body',     color: paintHex, metallic: style === 'sv' ? 0.24 : 0.48, roughness: style === 'sv' ? 0.38 : 0.18, smooth: true },
-    { name: 'Glass',    color: '#0c1522', metallic: 0.52, roughness: 0.09, smooth: true },
-    { name: 'Tire',     color: '#12151a', metallic: 0.05, roughness: 0.85, smooth: true },
-    { name: 'Tail',     color: '#ff1822', emissive: '#ff141c', metallic: 0.1, roughness: 0.15 },
-    { name: 'Head',     color: '#f2f9ff', emissive: '#dff2ff', metallic: 0.1, roughness: 0.12 },
-    { name: 'Carbon',   color: '#151922', metallic: 0.34, roughness: 0.28, smooth: false },
-    { name: 'Alloy',    color: '#a8b6c8', metallic: 0.88, roughness: 0.20, smooth: true },
-    { name: 'Accent',   color: style === 'skyline' ? '#1264e8' : '#e6eef6', metallic: 0.35, roughness: 0.26, smooth: false }
+    { name: 'Body',     color: paintHex, metallic: style === 'sv' ? 0.26 : 0.50, roughness: style === 'sv' ? 0.36 : 0.16, smooth: true },
+    { name: 'Glass',    color: '#0a1422', metallic: 0.60, roughness: 0.07, smooth: true },
+    { name: 'Tire',     color: '#111419', metallic: 0.04, roughness: 0.86, smooth: true },
+    { name: 'Tail',     color: '#ff1822', emissive: '#ff141c', metallic: 0.1, roughness: 0.14 },
+    { name: 'Head',     color: '#f2f9ff', emissive: '#dff2ff', metallic: 0.1, roughness: 0.10 },
+    { name: 'Carbon',   color: '#141820', metallic: 0.36, roughness: 0.26, smooth: false },
+    { name: 'Alloy',    color: '#b0bed0', metallic: 0.90, roughness: 0.18, smooth: true },
+    { name: 'Accent',   color: style === 'skyline' ? '#1264e8' : '#e6eef6', metallic: 0.35, roughness: 0.24, smooth: false }
   ]);
 
   const stations = style === 'skyline'
@@ -287,7 +322,6 @@ export function buildRivalSupercarMesh(name, paintHex, style = 'italia') {
       ];
   addLoft(m, stations, 0, true, true);
 
-  // Teardrop canopy
   const canopy = [
     [[-0.60, 0.70, -0.96], [0.60, 0.70, -0.96], [0.50, 0.90, -0.78], [-0.50, 0.90, -0.78]],
     [[-0.66, 0.74, -0.15], [0.66, 0.74, -0.15], [0.52, 1.12, -0.15], [-0.52, 1.12, -0.15]],
@@ -296,7 +330,6 @@ export function buildRivalSupercarMesh(name, paintHex, style = 'italia') {
   ];
   addLoft(m, canopy, 1, true, true);
 
-  // Front splitter, side skirts, aggressive rear diffuser & license plate
   addBox(m, 0, 0.12, -2.18, 1.98, 0.05, 0.44, 5);
   addBox(m, -0.98, 0.15, 0.02, 0.10, 0.06, 2.38, 5);
   addBox(m,  0.98, 0.15, 0.02, 0.10, 0.06, 2.38, 5);
@@ -304,7 +337,6 @@ export function buildRivalSupercarMesh(name, paintHex, style = 'italia') {
   for (const fx of [-0.68, -0.34, 0.34, 0.68]) addBox(m, fx, 0.18, 2.24, 0.04, 0.22, 0.30, 5);
   addBox(m, 0, 0.50, 2.24, 0.42, 0.12, 0.02, 7);
 
-  // Style-specific signature rear wing, stripes & taillights
   if (style === 'sv' || style === 'gt3' || style === 'skyline') {
     const wingY = style === 'gt3' ? 1.24 : 1.18;
     addBox(m, -0.44, wingY - 0.18, 1.98, 0.05, 0.38, 0.20, 5);
@@ -314,61 +346,46 @@ export function buildRivalSupercarMesh(name, paintHex, style = 'italia') {
     addBox(m,  1.01, wingY - 0.02, 2.06, 0.04, 0.26, 0.42, 5);
   }
   if (style === 'skyline') {
-    // Classic twin blue hood/roof/deck racing stripes + quad round tails
     addBox(m, -0.18, 0.82, 0.0, 0.18, 0.03, 4.10, 7);
     addBox(m,  0.18, 0.82, 0.0, 0.18, 0.03, 4.10, 7);
     for (const tx of [-0.74, -0.52, 0.52, 0.74]) addCylinderZ(m, tx, 0.64, 2.20, 0.075, 0.06, 12, 3);
   } else if (style === 'italia') {
-    // Black rear grille + iconic twin round crimson taillights + triple center exhausts
     addBox(m, 0, 0.62, 2.22, 1.68, 0.22, 0.05, 5);
     addCylinderZ(m, -0.72, 0.68, 2.24, 0.085, 0.06, 12, 3);
     addCylinderZ(m,  0.72, 0.68, 2.24, 0.085, 0.06, 12, 3);
     for (const ex of [-0.14, 0, 0.14]) addCylinderZ(m, ex, 0.30, 2.26, 0.052, 0.14, 10, 6);
   } else {
-    // Full-width razor crimson LED lightbar (SV / GT3)
     addBox(m, 0, 0.68, 2.24, 1.78, 0.07, 0.05, 3);
     for (const ex of [-0.22, 0.22]) addCylinderZ(m, ex, 0.34, 2.26, 0.065, 0.16, 10, 6);
   }
 
-  // Headlights
   addBox(m, -0.70, 0.54, -2.14, 0.38, 0.07, 0.12, 4);
   addBox(m,  0.70, 0.54, -2.14, 0.38, 0.07, 0.12, 4);
 
-  // Forged alloy wheels
   for (const [wx, wz] of [[-0.95, -1.36], [0.95, -1.36], [-0.98, 1.34], [0.98, 1.34]]) {
-    addCylinderX(m, wx, 0.34, wz, 0.34, 0.28, 14, 2);
-    addCylinderX(m, wx, 0.34, wz, 0.22, 0.30, 12, 6);
+    addCylinderX(m, wx, 0.34, wz, 0.34, 0.28, 16, 2);
+    addCylinderX(m, wx, 0.34, wz, 0.22, 0.30, 14, 6);
   }
   validateMeshDocument(m);
   return m;
 }
 
-/**
- * Soft multi-lobe volumetric 3D tire drift smoke cloud mesh (pooled behind rear tires).
- */
 export function buildDriftSmokePuffMesh() {
   const m = makeMesh('DriftSmokePuff', [
-    { name: 'TireSmoke', color: '#e6ecf4', emissive: '#586270', metallic: 0.0, roughness: 0.96, smooth: true }
+    { name: 'SmokeCloud', color: '#dce4ee', metallic: 0.0, roughness: 0.96, smooth: true }
   ]);
-  // Sculpted 3-lobe rounded cloud puff using overlapping octagonal lofts
-  const lobes = [
-    [0, 0, 0, 0.55],
-    [0.34, 0.14, 0.18, 0.42],
-    [-0.32, 0.10, -0.14, 0.40]
-  ];
-  for (const [cx, cy, cz, r] of lobes) {
-    const segs = 8;
-    const rings = [];
-    for (const [yr, rr] of [[-0.75, 0.35], [-0.25, 0.92], [0.25, 0.96], [0.75, 0.38]]) {
-      const ring = [];
-      for (let i = 0; i < segs; i++) {
-        const a = (i / segs) * Math.PI * 2;
-        ring.push([cx + Math.cos(a) * r * rr, cy + yr * r, cz + Math.sin(a) * r * rr]);
-      }
-      rings.push(ring);
-    }
-    addLoft(m, rings, 0, true, true);
-  }
+  const addLobe = (cx, cy, cz, r) => {
+    const stations = [
+      [[cx - r * 0.4, cy - r * 0.55, cz], [cx + r * 0.4, cy - r * 0.55, cz], [cx + r * 0.4, cy + r * 0.55, cz], [cx - r * 0.4, cy + r * 0.55, cz]],
+      [[cx - r, cy - r * 0.72, cz - r * 0.45], [cx + r, cy - r * 0.72, cz - r * 0.45], [cx + r, cy + r * 0.72, cz - r * 0.45], [cx - r, cy + r * 0.72, cz - r * 0.45]],
+      [[cx - r, cy - r * 0.72, cz + r * 0.45], [cx + r, cy - r * 0.72, cz + r * 0.45], [cx + r, cy + r * 0.72, cz + r * 0.45], [cx - r, cy + r * 0.72, cz + r * 0.45]],
+      [[cx - r * 0.35, cy - r * 0.45, cz + r * 0.85], [cx + r * 0.35, cy - r * 0.45, cz + r * 0.85], [cx + r * 0.35, cy + r * 0.45, cz + r * 0.85], [cx - r * 0.35, cy + r * 0.45, cz + r * 0.85]]
+    ];
+    addLoft(m, stations, 0, true, true);
+  };
+  addLobe(0, 0, 0, 0.38);
+  addLobe(0.28, 0.14, 0.12, 0.28);
+  addLobe(-0.26, 0.10, -0.10, 0.26);
   validateMeshDocument(m);
   return m;
 }
