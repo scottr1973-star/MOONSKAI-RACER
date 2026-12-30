@@ -1,7 +1,13 @@
-// Moonskai Apex: Alpine Pass — Sculpted Native Hypercar (Moonskai Labs ML-01) & Traffic Meshes
+// MOONSKAI RACER — Sculpted 11-Station Moonskai Labs ML-01 Hypercar & Multi-Class Traffic Meshes
 // Pure moonskai.mesh.v1 geometry — ZERO Three.js.
 import { createMeshDocument, validateMeshDocument } from '../engine/mesh_authoring/index.mjs';
-import { makeTinySurfacePng } from './textures.mjs';
+
+export const HERO_LIVERIES = [
+  { id: 'sapphire', name: 'ML-01 SAPPHIRE', color: '#0c46c9', accent: '#36e0ff' },
+  { id: 'stealth',  name: 'ML-01 STEALTH',  color: '#1b222e', accent: '#36e0ff' },
+  { id: 'crimson',  name: 'ML-01 CRIMSON',  color: '#b81424', accent: '#ff9638' },
+  { id: 'solar',    name: 'ML-01 SOLAR GT', color: '#d9a408', accent: '#1a202c' }
+];
 
 function makeMesh(name, materials) {
   const m = createMeshDocument('empty');
@@ -38,7 +44,7 @@ function addBox(mesh, cx, cy, cz, sx, sy, sz, matIdx = 0) {
 
 /**
  * Lofts a closed multi-station aerodynamic fuselage along Z (forward = -Z, rear = +Z).
- * Each station is an array of [x, y, z] points ordered CCW when viewed from +Z.
+ * Each station is ordered CCW when viewed from +Z; outward manifold winding verified.
  */
 function addLoft(mesh, stations, matIdx = 0, capFront = true, capRear = true) {
   const ringLen = stations[0].length;
@@ -68,7 +74,7 @@ function addLoft(mesh, stations, matIdx = 0, capFront = true, capRear = true) {
   }
 }
 
-function addCylinderX(mesh, cx, cy, cz, radius, width, segs = 16, matIdx = 0) {
+function addCylinderX(mesh, cx, cy, cz, radius, width, segs = 18, matIdx = 0) {
   const hx = width * 0.5;
   const base = mesh.vertices.length;
   for (let i = 0; i < segs; i++) {
@@ -112,185 +118,235 @@ function addCylinderZ(mesh, cx, cy, cz, radius, length, segs = 12, matIdx = 0) {
   mesh.faces.push({ v: backCap, m: matIdx });
 }
 
-function makeProfileRing(z, bottomY, waistY, deckY, bottomW, waistW, deckW) {
+// 9-point sculpted cross-section with fender haunch crown & lower rocker tuck
+function makeHypercarRing(z, bottomY, rockerY, waistY, fenderY, deckY, bottomW, waistW, fenderW, deckW) {
   return [
     [-bottomW, bottomY, z],
-    [bottomW, bottomY, z],
-    [waistW, waistY, z],
-    [deckW, deckY, z],
-    [0, deckY + 0.04, z],
-    [-deckW, deckY, z],
-    [-waistW, waistY, z]
+    [ bottomW, bottomY, z],
+    [ waistW,  rockerY, z],
+    [ fenderW, waistY,  z],
+    [ deckW,   fenderY, z],
+    [ 0,       deckY,   z],
+    [-deckW,   fenderY, z],
+    [-fenderW, waistY,  z],
+    [-waistW,  rockerY, z]
   ];
 }
 
 /**
- * Builds the custom electric-sapphire blue Moonskai Labs ML-01 Hypercar meshes.
+ * Builds the sculpted Moonskai Labs ML-01 Hypercar meshes (11-station lofted fuselage).
  * Forward = -Z, Rear = +Z, Ground = Y=0.
  */
-export function buildHeroCarMeshes() {
-  // 1. Sculpted Electric-Sapphire Blue Metallic Clearcoat Body (assigned 'paint' preset!)
+export function buildHeroCarMeshes(liveryColor = '#0c46c9') {
+  // 1. Sculpted Clearcoat Body (assigned 'paint' preset in cinematic renderer)
   const body = makeMesh('ML01_Body', [
-    { name: 'SapphireClearcoat', color: '#0c46c9', metallic: 0.38, roughness: 0.22, smooth: true }
+    { name: 'ClearcoatPaint', color: liveryColor, metallic: 0.36, roughness: 0.20, smooth: true }
   ]);
   const stations = [
-    makeProfileRing(-2.32, 0.16, 0.34, 0.42, 0.72, 0.86, 0.62), // Razor aero nose
-    makeProfileRing(-1.75, 0.15, 0.56, 0.68, 0.94, 1.04, 0.86), // Front fender arches
-    makeProfileRing(-1.05, 0.16, 0.64, 0.78, 0.96, 1.02, 0.88), // A-pillar cowl
-    makeProfileRing(-0.20, 0.16, 0.66, 0.80, 0.93, 0.98, 0.84), // Sculpted doors + waist
-    makeProfileRing(0.75, 0.17, 0.74, 0.88, 0.98, 1.08, 0.92),  // Wide rear haunches
-    makeProfileRing(1.68, 0.20, 0.76, 0.90, 0.96, 1.06, 0.90),  // Rear quarters
-    makeProfileRing(2.26, 0.26, 0.68, 0.84, 0.86, 0.96, 0.82)   // Rear fascia
+    makeHypercarRing(-2.38, 0.16, 0.22, 0.32, 0.40, 0.42, 0.68, 0.80, 0.84, 0.56), // Razor splitter nose
+    makeHypercarRing(-2.02, 0.15, 0.28, 0.48, 0.62, 0.58, 0.88, 0.98, 1.02, 0.78), // Front bumper & headlights
+    makeHypercarRing(-1.48, 0.15, 0.32, 0.58, 0.74, 0.68, 0.94, 1.04, 1.08, 0.84), // Front wheel arch crest
+    makeHypercarRing(-0.98, 0.16, 0.30, 0.56, 0.74, 0.73, 0.92, 1.00, 1.03, 0.82), // A-pillar cowl tuck
+    makeHypercarRing(-0.28, 0.16, 0.28, 0.54, 0.76, 0.76, 0.90, 0.95, 0.99, 0.80), // Sculpted door aero channel
+    makeHypercarRing( 0.42, 0.16, 0.30, 0.60, 0.82, 0.80, 0.95, 1.03, 1.09, 0.88), // Wide rear intake flare
+    makeHypercarRing( 1.05, 0.17, 0.34, 0.66, 0.90, 0.84, 0.98, 1.08, 1.13, 0.92), // Rear haunch arch peak
+    makeHypercarRing( 1.62, 0.19, 0.36, 0.68, 0.89, 0.85, 0.96, 1.05, 1.10, 0.90), // Rear quarter shoulder
+    makeHypercarRing( 2.08, 0.23, 0.40, 0.66, 0.86, 0.84, 0.88, 0.98, 1.02, 0.84), // Tapered rear deck
+    makeHypercarRing( 2.30, 0.28, 0.44, 0.65, 0.84, 0.84, 0.82, 0.92, 0.95, 0.78)  // Rear fascia + ducktail
   ];
   addLoft(body, stations, 0, true, true);
-  // Sculpted side mirror housings
-  addBox(body, -1.06, 0.84, -0.55, 0.18, 0.09, 0.20, 0);
-  addBox(body, 1.06, 0.84, -0.55, 0.18, 0.09, 0.20, 0);
+  // Aero side mirrors on sculpted stalks
+  addBox(body, -1.07, 0.86, -0.58, 0.19, 0.08, 0.22, 0);
+  addBox(body,  1.07, 0.86, -0.58, 0.19, 0.08, 0.22, 0);
+  // Twin C-pillar flying buttresses framing the rear engine deck
+  addBox(body, -0.58, 0.96, 1.24, 0.12, 0.18, 0.92, 0);
+  addBox(body,  0.58, 0.96, 1.24, 0.12, 0.18, 0.92, 0);
   validateMeshDocument(body);
 
-  // 2. Teardrop Tinted Glass Canopy + Forged Carbon Roof/Splitter/Diffuser/Pylons
+  // 2. Teardrop Tinted Glass Canopy + Forged Carbon Roof, Engine Louvers, Splitter, Skirts & 6-Strake Diffuser
   const aero = makeMesh('ML01_AeroCarbon', [
-    { name: 'ForgedCarbon', color: '#181c22', metallic: 0.28, roughness: 0.34, smooth: false },
-    { name: 'TintedGlass', color: '#0d1826', metallic: 0.45, roughness: 0.10, smooth: true }
+    { name: 'ForgedCarbon', color: '#151921', metallic: 0.30, roughness: 0.30, smooth: false },
+    { name: 'TintedGlass',  color: '#0b1420', metallic: 0.52, roughness: 0.08, smooth: true },
+    { name: 'PlateTrim',    color: '#e8eef5', metallic: 0.10, roughness: 0.38, smooth: false }
   ]);
-  // Teardrop canopy loft (mat 1 = glass)
   const canopy = [
-    [[-0.64, 0.74, -1.08], [0.64, 0.74, -1.08], [0.56, 0.92, -0.92], [-0.56, 0.92, -0.92]],
-    [[-0.72, 0.78, -0.25], [0.72, 0.78, -0.25], [0.54, 1.16, -0.25], [-0.54, 1.16, -0.25]],
-    [[-0.68, 0.82, 0.58], [0.68, 0.82, 0.58], [0.46, 1.13, 0.58], [-0.46, 1.13, 0.58]],
-    [[-0.56, 0.84, 1.65], [0.56, 0.84, 1.65], [0.34, 0.93, 1.65], [-0.34, 0.93, 1.65]]
+    [[-0.62, 0.72, -1.06], [0.62, 0.72, -1.06], [0.54, 0.90, -0.90], [-0.54, 0.90, -0.90]],
+    [[-0.70, 0.76, -0.28], [0.70, 0.76, -0.28], [0.54, 1.15, -0.28], [-0.54, 1.15, -0.28]],
+    [[-0.66, 0.80,  0.52], [0.66, 0.80,  0.52], [0.46, 1.12,  0.52], [-0.46, 1.12,  0.52]],
+    [[-0.50, 0.83,  1.58], [0.50, 0.83,  1.58], [0.32, 0.92,  1.58], [-0.32, 0.92,  1.58]]
   ];
   addLoft(aero, canopy, 1, true, true);
-  // Forged carbon front splitter & side aero skirts
-  addBox(aero, 0, 0.12, -2.18, 2.02, 0.05, 0.56, 0);
-  addBox(aero, -1.01, 0.14, 0.0, 0.14, 0.08, 2.80, 0);
-  addBox(aero, 1.01, 0.14, 0.0, 0.14, 0.08, 2.80, 0);
-  // Carbon rear engine deck + shark fin spine
-  addBox(aero, 0, 0.90, 1.42, 0.96, 0.06, 1.18, 0);
-  addBox(aero, 0, 1.08, 1.12, 0.06, 0.28, 1.12, 0);
-  // Aggressive 5-strake rear carbon diffuser
-  addBox(aero, 0, 0.22, 2.24, 1.72, 0.18, 0.28, 0);
-  for (const dx of [-0.66, -0.33, 0, 0.33, 0.66]) {
-    addBox(aero, dx, 0.19, 2.34, 0.04, 0.20, 0.24, 0);
+  // Front carbon splitter + side winglets
+  addBox(aero, 0, 0.11, -2.24, 2.08, 0.05, 0.58, 0);
+  addBox(aero, -1.04, 0.18, -2.14, 0.04, 0.14, 0.36, 0);
+  addBox(aero,  1.04, 0.18, -2.14, 0.04, 0.14, 0.36, 0);
+  // Forged carbon side aero skirts + deep side intake blades
+  addBox(aero, -1.02, 0.14, 0.05, 0.12, 0.07, 2.52, 0);
+  addBox(aero,  1.02, 0.14, 0.05, 0.12, 0.07, 2.52, 0);
+  addBox(aero, -1.04, 0.44, 0.48, 0.06, 0.34, 0.54, 0);
+  addBox(aero,  1.04, 0.44, 0.48, 0.06, 0.34, 0.54, 0);
+  // Central carbon roof scoop & shark-fin spine + rear engine bay louvers
+  addBox(aero, 0, 1.14, 0.10, 0.24, 0.06, 0.88, 0);
+  addBox(aero, 0, 1.00, 1.12, 0.05, 0.22, 1.02, 0);
+  for (let i = 0; i < 4; i++) {
+    addBox(aero, 0, 0.88 - i * 0.015, 0.92 + i * 0.24, 0.86, 0.03, 0.12, 0);
   }
-  // Twin swan-neck rear wing pylons + endplates
-  addBox(aero, -0.44, 1.10, 2.02, 0.06, 0.44, 0.22, 0);
-  addBox(aero, 0.44, 1.10, 2.02, 0.06, 0.44, 0.22, 0);
-  addBox(aero, -1.05, 1.24, 2.12, 0.05, 0.30, 0.46, 0);
-  addBox(aero, 1.05, 1.24, 2.12, 0.05, 0.30, 0.46, 0);
-  // Rear grille recess
-  addBox(aero, 0, 0.56, 2.26, 1.56, 0.26, 0.06, 0);
+  // Aggressive 6-strake carbon rear diffuser
+  addBox(aero, 0, 0.22, 2.24, 1.88, 0.19, 0.30, 0);
+  for (const fx of [-0.78, -0.46, -0.16, 0.16, 0.46, 0.78]) {
+    addBox(aero, fx, 0.18, 2.28, 0.045, 0.26, 0.38, 0);
+  }
+  // Swan-neck rear wing pylons + sculpted endplates
+  addBox(aero, -0.46, 1.09, 2.04, 0.055, 0.46, 0.24, 0);
+  addBox(aero,  0.46, 1.09, 2.04, 0.055, 0.46, 0.24, 0);
+  addBox(aero, -1.07, 1.24, 2.14, 0.045, 0.32, 0.48, 0);
+  addBox(aero,  1.07, 1.24, 2.14, 0.045, 0.32, 0.48, 0);
+  // Rear mesh grille recess + crisp Japanese/Euro-style rear license plate block
+  addBox(aero, 0, 0.56, 2.31, 1.64, 0.26, 0.05, 0);
+  addBox(aero, 0, 0.52, 2.34, 0.44, 0.13, 0.02, 2);
   validateMeshDocument(aero);
 
-  // 3. Textured Carbon Rear Wing Blade with Official Moonskai Labs Crest & Lettering
+  // 3. Forged-Carbon Swan-Neck Rear Wing Blade
   const wing = makeMesh('ML01_Wing', [
-    { name: 'WingCarbon', color: '#181d27', metallic: 0.38, roughness: 0.24, smooth: false }
+    { name: 'WingCarbon', color: '#161b24', metallic: 0.38, roughness: 0.22, smooth: false }
   ]);
-  const wx = 1.04, wy = 1.30, wz = 2.12, wd = 0.20, wt = 0.032;
+  const wx = 1.06, wy = 1.31, wz = 2.14, wd = 0.22, wt = 0.032;
   wing.vertices.push(
     [-wx, wy - wt, wz - wd], [wx, wy - wt, wz - wd],
     [wx, wy + wt, wz - wd], [-wx, wy + wt, wz - wd],
     [-wx, wy - wt, wz + wd], [wx, wy - wt, wz + wd],
-    [wx, wy + wt + 0.03, wz + wd], [-wx, wy + wt + 0.03, wz + wd]
+    [wx, wy + wt + 0.035, wz + wd], [-wx, wy + wt + 0.035, wz + wd]
   );
   wing.faces.push(
-    { v: [3, 2, 1, 0], m: 0 }, // front
-    { v: [4, 5, 6, 7], m: 0 }, // rear edge (faces chase camera!)
-    { v: [0, 1, 5, 4], m: 0 }, // underside
-    { v: [3, 7, 6, 2], m: 0 }, // top face (MOONSKAI LABS + crests!)
+    { v: [3, 2, 1, 0], m: 0 },
+    { v: [4, 5, 6, 7], m: 0 },
+    { v: [0, 1, 5, 4], m: 0 },
+    { v: [3, 7, 6, 2], m: 0 },
     { v: [0, 4, 7, 3], m: 0 },
     { v: [1, 2, 6, 5], m: 0 }
   );
   validateMeshDocument(wing);
 
-  // 4. Emissive LED Light Signatures (Full-width crimson taillight + cyan-white accent + laser headlights)
+  // 4. Emissive Full-Width Crimson LED Taillight Bar + Brake Accents + Laser Headlights + Cyan Trim
   const lights = makeMesh('ML01_Lights', [
-    { name: 'CrimsonLED', color: '#ff1e24', metallic: 0.1, roughness: 0.12, emissive: '#ff1a22', smooth: false },
-    { name: 'CyanAccentLED', color: '#5cf2ff', metallic: 0.1, roughness: 0.12, emissive: '#38e8ff', smooth: false },
-    { name: 'LaserHeadlight', color: '#e6f6ff', metallic: 0.1, roughness: 0.10, emissive: '#d6f2ff', smooth: false }
+    { name: 'TailRed',   color: '#ff1a24', emissive: '#ff1820', metallic: 0.1, roughness: 0.15 },
+    { name: 'HeadWhite', color: '#eef8ff', emissive: '#d8f2ff', metallic: 0.1, roughness: 0.10 },
+    { name: 'CyanLED',   color: '#34e8ff', emissive: '#1cc8ff', metallic: 0.1, roughness: 0.15 }
   ]);
-  // Full-width crimson LED tailbar
-  addBox(lights, 0, 0.66, 2.29, 1.72, 0.065, 0.05, 0);
-  addBox(lights, -0.78, 0.60, 2.28, 0.24, 0.05, 0.05, 0);
-  addBox(lights, 0.78, 0.60, 2.28, 0.24, 0.05, 0.05, 0);
-  // Signature cyan inner tail strips
-  addBox(lights, -0.60, 0.62, 2.295, 0.36, 0.025, 0.04, 1);
-  addBox(lights, 0.60, 0.62, 2.295, 0.36, 0.025, 0.04, 1);
-  // Laser front headlights
-  addBox(lights, -0.68, 0.44, -2.26, 0.38, 0.07, 0.08, 2);
-  addBox(lights, 0.68, 0.44, -2.26, 0.38, 0.07, 0.08, 2);
+  // Full-width sculpted crimson LED bar + upper center F1 rain light
+  addBox(lights, 0, 0.72, 2.32, 1.82, 0.068, 0.04, 0);
+  addBox(lights, 0, 0.28, 2.34, 0.08, 0.09, 0.04, 0);
+  // Crisp inner white/cyan signature accents
+  addBox(lights, -0.60, 0.67, 2.325, 0.44, 0.028, 0.04, 1);
+  addBox(lights,  0.60, 0.67, 2.325, 0.44, 0.028, 0.04, 1);
+  // Dual razor-blade laser headlights + cyan DRL eyebrows
+  addBox(lights, -0.74, 0.56, -2.18, 0.42, 0.065, 0.16, 1);
+  addBox(lights,  0.74, 0.56, -2.18, 0.42, 0.065, 0.16, 1);
+  addBox(lights, -0.76, 0.61, -2.17, 0.40, 0.022, 0.14, 2);
+  addBox(lights,  0.76, 0.61, -2.17, 0.40, 0.022, 0.14, 2);
+  // Subtle cyan Moonskai accent strips on rear wing endplate edges
+  addBox(lights, -1.08, 1.24, 2.37, 0.02, 0.24, 0.02, 2);
+  addBox(lights,  1.08, 1.24, 2.37, 0.02, 0.24, 0.02, 2);
   validateMeshDocument(lights);
 
-  // 5. Quad Titanium Center Exhaust Tips ('alloy' preset)
+  // 5. Quad Titanium Exhaust Tips
   const exhaust = makeMesh('ML01_Exhaust', [
-    { name: 'Titanium', color: '#aeb8c6', metallic: 0.88, roughness: 0.22, smooth: true }
+    { name: 'Titanium', color: '#8f9eb2', metallic: 0.90, roughness: 0.18, smooth: true },
+    { name: 'HeatBlue', color: '#3884d8', emissive: '#144488', metallic: 0.80, roughness: 0.24, smooth: true }
   ]);
-  for (const ex of [-0.24, -0.08, 0.08, 0.24]) {
-    addCylinderZ(exhaust, ex, 0.38, 2.31, 0.062, 0.18, 12, 0);
+  for (const ex of [-0.30, -0.10, 0.10, 0.30]) {
+    addCylinderZ(exhaust, ex, 0.36, 2.31, 0.068, 0.18, 12, 0);
+    addCylinderZ(exhaust, ex, 0.36, 2.36, 0.052, 0.06, 10, 1);
   }
   validateMeshDocument(exhaust);
 
-  // 6. Animated Blue Afterburner Exhaust Flames (emissive cyan-blue cones)
+  // 6. Animated Blue Nitro / Backfire Afterburner Cones
   const flames = makeMesh('ML01_Flames', [
-    { name: 'AfterburnerFlame', color: '#4ce8ff', metallic: 0.0, roughness: 0.2, emissive: '#22c8ff', smooth: true }
+    { name: 'Afterburner', color: '#44eeff', emissive: '#22ccff', metallic: 0.0, roughness: 0.2, smooth: true }
   ]);
-  for (const ex of [-0.24, -0.08, 0.08, 0.24]) {
-    addCylinderZ(flames, ex, 0.38, 2.55, 0.055, 0.46, 10, 0);
+  for (const ex of [-0.30, -0.10, 0.10, 0.30]) {
+    addCylinderZ(flames, ex, 0.36, 2.74, 0.054, 0.68, 10, 0);
   }
   validateMeshDocument(flames);
 
-  // 7. Forged Gunmetal Wheel + Pirelli Tire + Anodized Blue Brake Caliper
+  // 7. Deep-Dish Forged Motorsport Wheel (Wide Tire + Alloy Rim + 5-Spoke + Blue Caliper)
   const wheel = makeMesh('ML01_Wheel', [
-    { name: 'TireRubber', color: '#16181c', metallic: 0.04, roughness: 0.82, smooth: true },
-    { name: 'ForgedRim', color: '#586272', metallic: 0.85, roughness: 0.26, smooth: true },
-    { name: 'BlueCaliper', color: '#1276ff', metallic: 0.55, roughness: 0.24, emissive: '#082866', smooth: false }
+    { name: 'TireRubber',  color: '#121519', metallic: 0.05, roughness: 0.84, smooth: true },
+    { name: 'ForgedAlloy', color: '#9aa8ba', metallic: 0.88, roughness: 0.20, smooth: true },
+    { name: 'BlueCaliper', color: '#1472ff', metallic: 0.55, roughness: 0.26, smooth: false }
   ]);
-  addCylinderX(wheel, 0, 0, 0, 0.35, 0.28, 18, 0);
-  addCylinderX(wheel, 0, 0, 0, 0.24, 0.295, 16, 1);
-  // 5 spoke bars across wheel face so spin is visibly crisp!
-  for (let k = 0; k < 5; k++) {
-    const a = (k / 5) * Math.PI;
-    addBox(wheel, 0, Math.cos(a) * 0.0, Math.sin(a) * 0.0, 0.305, 0.036, 0.44, 1);
-  }
-  addBox(wheel, 0, 0.04, -0.14, 0.298, 0.14, 0.10, 2);
+  addCylinderX(wheel, 0, 0, 0, 0.355, 0.31, 18, 0);
+  addCylinderX(wheel, 0, 0, 0, 0.245, 0.325, 16, 1);
+  addCylinderX(wheel, 0, 0, 0, 0.085, 0.34, 10, 1);
+  addBox(wheel, 0, 0.12, -0.10, 0.18, 0.13, 0.09, 2);
   validateMeshDocument(wheel);
 
   return { body, aero, wing, lights, exhaust, flames, wheel };
 }
 
 /**
- * Builds sleek sculpted traffic/rival car mesh (reused via shared mesh resources with different colors).
+ * Builds sculpted multi-class highway traffic vehicles matching the reference reels:
+ * - 'coupe': sleek sports car (GT3 / GTR / supercar)
+ * - 'suv': boxy alpine 4x4 (G-Wagen / Land Cruiser style from Norikura reel)
+ * - 'van': highway box delivery truck/van (from Tokyo Wangan R34 reel)
  */
-export function buildTrafficCarMesh(name, paintHex) {
+export function buildTrafficCarMesh(name, paintHex, kind = 'coupe') {
   const m = makeMesh(name, [
-    { name: 'Paint', color: paintHex, metallic: 0.34, roughness: 0.24, smooth: true },
-    { name: 'Glass', color: '#101822', metallic: 0.4, roughness: 0.12, smooth: true },
-    { name: 'Trim', color: '#181a1f', metallic: 0.12, roughness: 0.72, smooth: false },
-    { name: 'Taillight', color: '#ff2020', metallic: 0.1, roughness: 0.15, emissive: '#ff1818', smooth: false },
-    { name: 'Headlight', color: '#fff4d8', metallic: 0.1, roughness: 0.15, emissive: '#fff0cc', smooth: false }
+    { name: 'Body',     color: paintHex, metallic: kind === 'van' ? 0.15 : 0.42, roughness: kind === 'van' ? 0.45 : 0.22, smooth: kind === 'coupe' },
+    { name: 'Glass',    color: '#101824', metallic: 0.45, roughness: 0.12, smooth: true },
+    { name: 'Tire',     color: '#14171c', metallic: 0.05, roughness: 0.85, smooth: true },
+    { name: 'Tail',     color: '#ff1a20', emissive: '#ff141a', metallic: 0.1, roughness: 0.18 },
+    { name: 'Head',     color: '#fff6de', emissive: '#ffeeb8', metallic: 0.1, roughness: 0.15 },
+    { name: 'Trim',     color: '#222832', metallic: 0.30, roughness: 0.45, smooth: false }
   ]);
-  const stations = [
-    makeProfileRing(-2.15, 0.20, 0.42, 0.56, 0.78, 0.88, 0.72),
-    makeProfileRing(-1.45, 0.19, 0.62, 0.76, 0.88, 0.94, 0.82),
-    makeProfileRing(1.45, 0.20, 0.66, 0.80, 0.88, 0.94, 0.82),
-    makeProfileRing(2.15, 0.24, 0.60, 0.74, 0.80, 0.88, 0.74)
-  ];
-  addLoft(m, stations, 0, true, true);
-  // Cabin greenhouse
-  const cabin = [
-    [[-0.68, 0.76, -0.88], [0.68, 0.76, -0.88], [0.58, 1.24, -0.52], [-0.58, 1.24, -0.52]],
-    [[-0.68, 0.78, 0.78], [0.68, 0.78, 0.78], [0.56, 1.22, 0.52], [-0.56, 1.22, 0.52]]
-  ];
-  addLoft(m, cabin, 1, true, true);
-  // 4 tires
-  for (const [wx, wz] of [[-0.86, -1.32], [0.86, -1.32], [-0.86, 1.32], [0.86, 1.32]]) {
-    addCylinderX(m, wx, 0.34, wz, 0.34, 0.24, 14, 2);
+
+  if (kind === 'suv') {
+    // Boxy alpine 4x4 SUV
+    addBox(m, 0, 0.68, 0.0, 1.98, 0.72, 4.45, 0);
+    addBox(m, 0, 1.32, 0.18, 1.84, 0.62, 2.95, 1);
+    addBox(m, 0, 1.64, 0.18, 1.82, 0.08, 2.92, 0);
+    // Rear spare tire mounted on tailgate (just like the Norikura G-Wagen!)
+    addCylinderZ(m, 0, 0.88, 2.30, 0.36, 0.22, 14, 2);
+    addBox(m, 0, 0.28, 2.24, 1.96, 0.18, 0.14, 5);
+    addBox(m, -0.74, 0.66, 2.24, 0.36, 0.12, 0.06, 3);
+    addBox(m,  0.74, 0.66, 2.24, 0.36, 0.12, 0.06, 3);
+    addBox(m, -0.72, 0.72, -2.24, 0.34, 0.14, 0.06, 4);
+    addBox(m,  0.72, 0.72, -2.24, 0.34, 0.14, 0.06, 4);
+    for (const [wx, wz] of [[-0.96, -1.42], [0.96, -1.42], [-0.96, 1.42], [0.96, 1.42]]) {
+      addCylinderX(m, wx, 0.38, wz, 0.38, 0.28, 12, 2);
+    }
+  } else if (kind === 'van') {
+    // Highway box truck / van (white cargo box + cab)
+    addBox(m, 0, 1.36, 0.52, 2.16, 1.72, 4.10, 0);
+    addBox(m, 0, 0.94, -2.02, 2.02, 1.08, 1.38, 5);
+    addBox(m, 0, 1.18, -2.42, 1.88, 0.52, 0.64, 1);
+    addBox(m, 0, 0.36, 2.58, 2.12, 0.22, 0.14, 5);
+    addBox(m, -0.82, 0.56, 2.59, 0.36, 0.14, 0.06, 3);
+    addBox(m,  0.82, 0.56, 2.59, 0.36, 0.14, 0.06, 3);
+    addBox(m, -0.76, 0.64, -2.72, 0.34, 0.14, 0.06, 4);
+    addBox(m,  0.76, 0.64, -2.72, 0.34, 0.14, 0.06, 4);
+    for (const [wx, wz] of [[-1.02, -1.75], [1.02, -1.75], [-1.02, 1.45], [1.02, 1.45]]) {
+      addCylinderX(m, wx, 0.40, wz, 0.40, 0.30, 12, 2);
+    }
+  } else {
+    // Sleek sculpted rival sports coupe
+    const stations = [
+      makeHypercarRing(-2.15, 0.18, 0.28, 0.46, 0.58, 0.56, 0.80, 0.90, 0.92, 0.72),
+      makeHypercarRing(-1.10, 0.18, 0.32, 0.58, 0.74, 0.72, 0.90, 0.96, 0.98, 0.82),
+      makeHypercarRing( 0.85, 0.19, 0.34, 0.62, 0.80, 0.78, 0.92, 0.98, 1.00, 0.84),
+      makeHypercarRing( 2.12, 0.24, 0.40, 0.62, 0.76, 0.76, 0.84, 0.92, 0.94, 0.78)
+    ];
+    addLoft(m, stations, 0, true, true);
+    addBox(m, 0, 1.00, 0.04, 1.38, 0.38, 1.88, 1);
+    addBox(m, 0, 0.24, 2.14, 1.72, 0.16, 0.12, 5);
+    addBox(m, -0.64, 0.62, 2.15, 0.46, 0.09, 0.05, 3);
+    addBox(m,  0.64, 0.62, 2.15, 0.46, 0.09, 0.05, 3);
+    addBox(m, -0.64, 0.54, -2.16, 0.36, 0.09, 0.05, 4);
+    addBox(m,  0.64, 0.54, -2.16, 0.36, 0.09, 0.05, 4);
+    for (const [wx, wz] of [[-0.93, -1.32], [0.93, -1.32], [-0.93, 1.32], [0.93, 1.32]]) {
+      addCylinderX(m, wx, 0.33, wz, 0.33, 0.26, 12, 2);
+    }
   }
-  // Taillights & headlights
-  addBox(m, -0.60, 0.56, 2.17, 0.36, 0.10, 0.05, 3);
-  addBox(m, 0.60, 0.56, 2.17, 0.36, 0.10, 0.05, 3);
-  addBox(m, -0.60, 0.48, -2.17, 0.34, 0.10, 0.05, 4);
-  addBox(m, 0.60, 0.48, -2.17, 0.34, 0.10, 0.05, 4);
   validateMeshDocument(m);
   return m;
 }

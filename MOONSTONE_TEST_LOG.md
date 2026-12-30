@@ -77,6 +77,13 @@ Below are the exact Moonstone subsystems verified in production and the **6 real
 
 ---
 
+### Issue 7 — Video-to-Image / Background Removal Tooling Gap (High Priority for Asset Pipeline)
+- **Where:** `engine/engines/asset_library/capture.mjs` & `engine/docs/CAPTURE-INTEGRATION.md`
+- **Observed Behavior:** Audited the Capture V3 integration in `MOONSKAI-GAME-EDITOR` v1.16.0-rc.4. `readCapture()` lazily reads binary `.mscapture` (`MSCAPBIN`) containers to extract original embedded `image`/`audio`/`video` files, and Studio's **Topology Wrap → Trace cutout** allows manual outline masking on opaque still images. However, there is **no automated video-frame extractor or video background-removal / sprite-cutout tool** in the current editor/engine codebase (Section 4 of `CAPTURE-INTEGRATION.md` also confirms automated segmentation and LiDAR/depth acquisition are not yet implemented).
+- **Recommended Fix:** Add a `tools/video-frame-extract.mjs` / Capture V3 frame-grab + alpha-matting pipeline that extracts keyframes from `.mp4`/`.webm` clips and runs background matting so car skins, road textures, and roadside props can be pulled straight from reference videos into `moonskai.mesh.v1` / Asset Library.
+
+---
+
 ## 4. Suggested Next Engine Milestones for Racing & Open-World Titles
 
 1. **Continuous UV & Decal Quad Support** (Issue 1) — unlocks crisp sponsor logos (like the Moonskai Labs crest on car hoods, doors, wings, and overhead highway gantries) and road lane markings via textures.

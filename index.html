@@ -217,7 +217,7 @@
         <img src="./assets/moonskai_logo.jpg" alt="Moonskai Labs" draggable="false" />
         <div>
           <div class="brand-title">MOONSKAI RACER • ML-01</div>
-          <div class="brand-sub">NORIKURA ALPINE PASS</div>
+          <div class="brand-sub" id="hud-track-name">NORIKURA ALPINE PASS</div>
         </div>
       </div>
       <div class="lap-row">
@@ -228,6 +228,8 @@
     </div>
 
     <div class="controls-cluster">
+      <button class="hud-btn highlight" id="btn-track">TRACK: NORIKURA</button>
+      <button class="hud-btn" id="btn-paint">ML-01 SAPPHIRE</button>
       <button class="hud-btn highlight" id="btn-ctrl">CTRL: WHEEL</button>
       <button class="hud-btn" id="btn-weather">ALPINE SUN</button>
       <button class="hud-btn" id="btn-cam">CAM: CHASE</button>
@@ -306,6 +308,11 @@
       <h1>MOONSKAI RACER</h1>
       <div class="sub">ML-01 HYPERCAR • MOONSTONE NATIVE ENGINE</div>
       <p>Built 100% on the native Moonskai WebGL2 cinematic renderer—zero Three.js. Tear through Norikura Alpine Pass in the custom sapphire-blue Moonskai Labs ML-01.</p>
+      <div class="ctrl-picker" id="track-picker" style="margin-bottom:8px;">
+        <button class="ctrl-opt selected" data-track="norikura" type="button">NORIKURA<br>ALPINE PASS</button>
+        <button class="ctrl-opt" data-track="redwood" type="button">REDWOOD<br>RAIN CANYON</button>
+        <button class="ctrl-opt" data-track="wangan" type="button">TOKYO WANGAN<br>EXPRESSWAY</button>
+      </div>
       <div class="ctrl-picker" id="ctrl-picker">
         <button class="ctrl-opt selected" data-ctrl="wheel" type="button">ON-SCREEN<br>WHEEL</button>
         <button class="ctrl-opt" data-ctrl="tilt" type="button">TILT<br>STEERING</button>
