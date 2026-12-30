@@ -33,12 +33,12 @@
       touch-action: none;
     }
     #viewport { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-    /* Moonstone Disney Multiplane Camera Layer (driven live by evaluateMultiplaneLayers) */
-    #disney-multiplane {
+    /* Moonstone Multiplane Depth Parallax Layer (driven live by evaluateMultiplaneLayers) */
+    #multiplane-layer {
       position: fixed; inset: 0; pointer-events: none; z-index: 4;
       opacity: 0; transition: opacity 0.28s ease; overflow: hidden;
     }
-    body.disney-fx #disney-multiplane { opacity: 1; }
+    body.depth-fx #multiplane-layer { opacity: 1; }
     .mp-plane {
       position: absolute; left: -12%; top: -8%; width: 124%; height: 116%;
       will-change: transform; pointer-events: none;
@@ -431,8 +431,8 @@
 </head>
 <body>
   <canvas id="viewport"></canvas>
-  <!-- MOONSTONE DISNEY MULTIPLANE CAMERA LAYER (4 Optical-Depth Parallax Planes) -->
-  <div id="disney-multiplane" aria-hidden="true">
+  <!-- MOONSTONE MULTIPLANE DEPTH PARALLAX LAYER (4 Optical-Depth Planes) -->
+  <div id="multiplane-layer" aria-hidden="true">
     <svg id="mp-far" class="mp-plane" viewBox="0 0 1600 900" preserveAspectRatio="none">
       <defs>
         <linearGradient id="mpSkyTint" x1="0" y1="0" x2="0" y2="1">
@@ -800,7 +800,7 @@
           <button class="ctrl-opt" data-ctrl="off" type="button">OFF (PC WHEEL<br>/ KEYS)</button>
         </div>
         <button class="start-btn" id="btn-start">IGNITE ENGINE</button>
-        <div class="keys-hint">WASD / Arrows • Space: Drift • Shift: Nitro • C: Cam • F: Moonstone FX (Real/Disney/Vivid) • M: Dry/Wet</div>
+        <div class="keys-hint">WASD / Arrows • Space: Drift • Shift: Nitro • C: Cam • F: Moonstone FX (Real/Depth/Vivid) • M: Dry/Wet</div>
       </div>
     </div>
   </div>

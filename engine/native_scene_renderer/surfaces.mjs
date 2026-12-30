@@ -46,14 +46,39 @@ float tri16(vec3 pos,vec3 norm){
 ${waves}
 void detail16(inout vec3 base,inout vec3 N,inout float metal,inout float rough,inout float ao){
  if(uFinish==0)return;
- if(uFinish==4){metal=.30;rough=.28;return;}
+ if(uFinish==4){
+  float lum=max(base.r,max(base.g,base.b));
+  if(lum<.085){
+   // Automotive laminated dark tinted glass
+   metal=.08;rough=.04;
+   base=mix(base,vec3(.015,.022,.034),.65);
+  }else{
+   // 2026 multi-stage metallic automotive basecoat with micro-flake shimmer
+   float flake=tri16(p*92.,N);
+   base*=mix(.92,1.10,flake);
+   metal=.68;rough=.16;
+  }
+  return;
+ }
  if(uFinish==2){wave16(base,N,rough,metal);return;}
  if(uFinish==1){
-  float up=clamp(N.y,0.,1.),zone=tri16(p*.25,N);
-  float grass=smoothstep(.53,.86,up)*(.7+.3*zone);
-  float snow=smoothstep(24.,37.,p.y+zone*7.)*smoothstep(.32,.79,up);
-  base=mix(mix(vec3(.23,.191,.166),vec3(.072,.164,.034),grass),vec3(.94,.965,1.),snow);
-  metal=0.;
+  // Organic multi-octave alpine/canyon terrain without harsh polygon crack lines
+  float up=clamp(N.y,0.,1.);
+  float macro=tri16(p*.09,N);
+  float mid=tri16(p*.36+macro*.25,N);
+  float grit=tri16(p*2.6,N);
+  float strata=sin(p.y*.42+macro*3.2)*.5+.5;
+  vec3 rockCol=mix(vec3(.20,.165,.142),vec3(.34,.285,.245),strata*.65+mid*.35);
+  vec3 grassCol=mix(vec3(.065,.135,.038),vec3(.135,.215,.062),macro*.6+grit*.4);
+  vec3 snowCol=vec3(.92,.955,1.0);
+  float grass=smoothstep(.48,.82,up)*(.62+.38*macro);
+  float snow=smoothstep(22.,38.,p.y+macro*8.)*smoothstep(.28,.74,up);
+  base=mix(mix(rockCol,grassCol,grass),snowCol,snow);
+  base*=mix(.84,1.12,grit*.55+mid*.45);
+  metal=0.;rough=mix(.92,.78,snow);
+  ao*=mix(.82,1.,smoothstep(.15,.7,up));
+  N=surfaceGradient(N,.048*mid+.026*grit);
+  return;
  }
  if(uFinish==3||uFinish==7){
   vec2 q=uv*vec2(52.,75.);q.x+=.5*mod(floor(q.y),2.);
@@ -66,26 +91,46 @@ void detail16(inout vec3 base,inout vec3 N,inout float metal,inout float rough,i
  float micro=tri16(p*37.,N)-.5;
  float sharp=1.-smoothstep(.008,.07,length(fwidth(p)));
  if(uFinish==5){
-  vec2 q=abs(N.y)>.7?p.xz:(abs(N.x)>.7?p.zy:p.xy);
-  float drip=dust16(q*vec2(14.,.76)+rock*.65);
-  float scour=smoothstep(.55,.78,grit*.4+rock*.32+drip*.28);
-  float dust=clamp(.37*max(N.y,0.)+.53*(1.-smoothstep(.1,1.1,p.y))+.23*scour,0.,.75);
-  base=mix(base*(.75+.39*grit+.24*sharp*micro),vec3(.18,.147,.12),dust*.7);
-  rough=mix(rough,.89,dust);metal*=1.-dust;
-  N=surfaceGradient(N,.0018*scour+.00065*micro*sharp);
+  // Clean brushed forged alloy / machined titanium
+  base*=mix(.92,1.08,grit*.6+sharp*micro*.4);
+  metal=max(metal,.84);
+  rough=min(rough,.20);
+  N=surfaceGradient(N,.0005*micro*sharp);
  }else{
-  float split=abs(fract(p.y*.55+rock*1.1+grit*.21+p.x*.16)-.5);
-  float crack=(1.-smoothstep(.01,.045+min(.15,fwidth(split)),split))*(uFinish==1?smoothstep(.19,.55,1.-N.y):1.);
-  base*=vec3(.92,.95,1.)*(.38+.69*rock+.49*grit+.35*sharp*micro);
-  ao*=1.-.38*crack;rough=.93;
-  N=surfaceGradient(N,.073*rock+.046*grit-.018*crack+.002*micro*sharp);
+  base*=vec3(.93,.95,1.)*(.52+.52*rock+.32*grit+.18*sharp*micro);
+  rough=.91;
+  N=surfaceGradient(N,.055*rock+.032*grit+.002*micro*sharp);
  }
 }
 vec3 finish16(vec3 lit,vec3 base,vec3 V,vec3 N,float visibility){
- float rim=pow(1.-clamp(dot(N,V),0.,1.),4.);
+ float ndv=clamp(dot(N,V),0.,1.);
+ float rim=pow(1.-ndv,4.2);
  if(uFinish==4){
-  float coat=.04+.96*rim;
-  lit=lit*(1.-coat)+brdf(N,V,uSun,vec3(0.),0.,.135,uSunColor)*visibility+coat*vec3(.43,.61,.84)*max(0.,N.y);
+  vec3 R=reflect(-V,N);
+  float lum=max(base.r,max(base.g,base.b));
+  bool isGlass=lum<.085;
+  // Crisp analytical HDRI automotive reflection: sky dome + bright horizon band + dark road bounce
+  vec3 skyRef=sky16(normalize(vec3(R.x,max(R.y,.02),R.z)),uSun);
+  vec3 roadRef=mix(vec3(.028,.032,.042),vec3(.12,.14,.18),smoothstep(-.65,-.02,R.y));
+  float horizLine=exp(-abs(R.y-.02)*18.)*.62;
+  float skyStripe=exp(-abs(R.y-.32)*10.)*.22;
+  vec3 envRef=mix(roadRef,skyRef*1.32,smoothstep(-.04,.08,R.y))+vec3(.96,.98,1.)*(horizLine+skyStripe);
+  // Dual-layer clearcoat Fresnel + razor-sharp solar highlight
+  float f0=isGlass?.14:.09;
+  float coat=f0+(1.-f0)*pow(1.-ndv,3.4);
+  float coatStr=isGlass?.95:.86;
+  vec3 coatSpec=brdf(N,V,uSun,vec3(.04),0.,isGlass?.035:.055,uSunColor*1.65)*visibility;
+  // Subtle deep clearcoat darkening at direct angle + vivid glossy reflection at grazing curves
+  lit=lit*(1.-coat*coatStr)+envRef*coat*coatStr+coatSpec;
+  if(!isGlass)lit+=base*rim*.18;
+  return lit;
+ }
+ if(uFinish==5){
+  vec3 R=reflect(-V,N);
+  vec3 skyRef=sky16(normalize(vec3(R.x,max(R.y,.02),R.z)),uSun);
+  vec3 envRef=mix(vec3(.05,.055,.068),skyRef*1.05,smoothstep(-.12,.15,R.y));
+  lit=mix(lit,lit+envRef*base*.55,.42+rim*.35);
+  return lit;
  }
  if(uFinish==3||uFinish==7)lit+=uSunColor*rim*visibility*(.10+.16*max(dot(N,uSun),0.));
  if(uFinish==7)lit+=base*(.2+rim)*max(0.,dot(-N,uSun));

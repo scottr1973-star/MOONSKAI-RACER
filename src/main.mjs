@@ -1,4 +1,4 @@
-// MOONSKAI RACER v2.6 — Pure Moonstone Native WebGL2 Rival Supercar Racing Engine (ZERO Three.js)
+// MOONSKAI RACER v2.7 — Pure Moonstone Native WebGL2 Rival Supercar Racing Engine (ZERO Three.js)
 // ZERO commuter/oncoming traffic: 4 competitive AI rival supercars + slipstream drafting + tire drift smoke!
 import {
   createCinematicRenderer,
@@ -79,7 +79,7 @@ const elCkLeds = Array.from(document.querySelectorAll('#ck-leds .ck-led'));
 const audio = createRacingAudio();
 const TRACK_ORDER = ['norikura', 'mojave', 'redwood', 'wangan'];
 const CAM_ORDER = ['chase', 'cockpit', 'low', 'hood'];
-const FX_ORDER = ['real', 'disney', 'vivid', 'clean'];
+const FX_ORDER = ['real', 'depth', 'vivid', 'clean'];
 const CAR_SCALE = 1.18;
 
 let bannerTimer = 0;
@@ -146,7 +146,7 @@ async function boot() {
   }
 
   function syncFxUI() {
-    document.body.classList.toggle('disney-fx', fxMode === 'disney');
+    document.body.classList.toggle('depth-fx', fxMode === 'depth');
     if (btnFx) {
       btnFx.textContent = 'FX: ' + fxMode.toUpperCase();
       btnFx.classList.toggle('highlight', fxMode !== 'clean');
@@ -644,11 +644,11 @@ async function boot() {
     syncFxUI();
     const desc = {
       real: 'MOONSTONE CINEMA • CONTACT BOUNCE + ANAMORPHIC FLARE + DOF',
-      disney: 'MOONSTONE DISNEY MULTIPLANE LAYER • 4-DEPTH OPTICAL PARALLAX',
+      depth: 'MOONSTONE MULTIPLANE PARALLAX • 4-DEPTH OPTICAL LAYERS',
       vivid: 'MOONSTONE VIVID • HIGH-CONTRAST MOTORSPORT GRADE',
       clean: 'MOONSTONE REFERENCE • ZERO-DOF TELEMETRY SHARP'
     };
-    showBanner(desc[fxMode], fxMode === 'disney' ? '#ffb86c' : '#4ee8ff');
+    showBanner(desc[fxMode], fxMode === 'depth' ? '#ffb86c' : '#4ee8ff');
     renderFrame();
   }
   btnCam.onclick = cycleCamera;
@@ -1072,7 +1072,7 @@ async function boot() {
     const sun = sunPosition(wetMode ? Math.min(cfg.sunEl, 10) : cfg.sunEl, cfg.sunAz);
 
     // Moonstone Native Post-Processing & Film Profiles (unlocking Contact Bounce, Anamorphic Flare & Thin-Lens DOF!)
-    const fxConfig = fxMode === 'disney'
+    const fxConfig = fxMode === 'depth'
       ? { finish: { profile: 'vivid', strength: 0.48, threshold: 0.70 }, focus: 0 }
       : fxMode === 'vivid'
         ? { finish: { profile: 'vivid', strength: 0.62, threshold: 0.66 }, focus: 6.6 }
@@ -1100,8 +1100,8 @@ async function boot() {
       speed: Math.abs(car.speed) * 0.55
     });
 
-    // Live Moonstone Disney Multiplane Camera Layer evaluation (evaluateMultiplaneLayers)
-    if (fxMode === 'disney') {
+    // Live Moonstone Multiplane Parallax Layer evaluation (evaluateMultiplaneLayers)
+    if (fxMode === 'depth') {
       const mpCamX = Math.sin(yawCam * 1.4) * 52 + car.steerSmoothed * 28;
       const mpCamY = car.pitch * 90 + Math.sin(simTime * 0.6) * 4;
       const evaluated = evaluateMultiplaneLayers([

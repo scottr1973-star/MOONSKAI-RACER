@@ -52,7 +52,7 @@ void main(){
  vec3 b=texture(colorTex,uv-vec2(0,px.y)).rgb,t=texture(colorTex,uv+vec2(0,px.y)).rgb;
  float edge=length(vec2(lum(l-r),lum(t-b)));
  c=mix(c,(l+r+b+t)*.25,smoothstep(.18,.7,edge)*.29);
- c*=1.-min(.54,(.39*seal+.86*horizon)/6.);
+ c*=1.-min(.18,(.12*seal+.22*horizon)/6.);
  if(focus>0.)c=sqrt(c*c+reflectedFill(px,z,size.y,c));
  // Depth-aware thin lens approximation. Zero focus leaves gameplay sharp.
  if(focus>0.){

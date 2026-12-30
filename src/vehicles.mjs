@@ -338,8 +338,17 @@ export function buildHeroCarMeshes(liveryColor = '#0d4be0') {
   addBox(aero, 0, 1.18, 0.16, 0.22, 0.055, 0.72, 0);
   addBox(aero, 0, 1.00, 1.18, 0.034, 0.20, 0.96, 0);
 
-  // Recessed dark carbon rear honeycomb fascia + sculpted tapered venturi diffuser
+  // Recessed dark carbon rear honeycomb fascia + sculpted venturi diffuser + aero side mirrors
   addBox(aero, 0, 0.56, 2.37, 1.70, 0.26, 0.05, 0);
+  // Crisp metallic rear diffuser trim bar & heat-extractor slats
+  for (const sx of [-0.62, -0.42, 0.42, 0.62]) {
+    addBox(aero, sx, 0.56, 2.395, 0.12, 0.16, 0.02, 2);
+  }
+  // Aerodynamic door-mounted side mirrors
+  for (const side of [-1, 1]) {
+    addBox(aero, side * 0.98, 0.84, -0.58, 0.16, 0.032, 0.05, 0);
+    addBox(aero, side * 1.07, 0.87, -0.54, 0.14, 0.075, 0.13, 0);
+  }
   addBox(aero, 0, 0.20, 2.18, 1.72, 0.16, 0.24, 0);
   // Swept tapered diffuser strakes tucked flush under sculpted rear fascia
   for (const fx of [-0.68, -0.38, -0.14, 0.14, 0.38, 0.68]) {

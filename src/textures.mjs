@@ -51,23 +51,30 @@ export function buildRoadTextures(wet = false) {
 
       const u = x / (W - 1);
       const v = y / (H - 1);
+      // High-frequency deterministic stone aggregate hash (true 2026 tarmac micro-grain)
+      const h1 = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+      const grain = (h1 - Math.floor(h1)) - 0.5;
+      const h2 = Math.sin((x >> 1) * 39.346 + (y >> 1) * 11.135) * 24634.6345;
+      const pebble = (h2 - Math.floor(h2)) - 0.5;
       const puddle = wet
         ? Math.max(0, Math.min(1,
-            (Math.sin(u * Math.PI * 2) * Math.cos(v * Math.PI * 2) * 0.5 + 0.5) * 0.55 +
-            (Math.sin((u + v) * Math.PI * 4) * 0.5 + 0.5) * 0.35))
+            (Math.sin(u * Math.PI * 2) * Math.cos(v * Math.PI * 2) * 0.5 + 0.5) * 0.58 +
+            (Math.sin((u + v) * Math.PI * 4) * 0.5 + 0.5) * 0.34))
         : 0;
-      const trackWear = 0.28 * (Math.sin(u * Math.PI * 2) * 0.5 + 0.5);
-      const base = wet ? 22 + nVal * 18 : 34 + nVal * 23;
+      // Dual rubber tire-wear polishing tracks
+      const laneWear = Math.exp(-Math.pow((u - 0.28) * 7.5, 2)) + Math.exp(-Math.pow((u - 0.72) * 7.5, 2));
+      const trackWear = Math.min(1, laneWear * 0.65);
+      const base = (wet ? 18 + nVal * 15 : 28 + nVal * 20) + grain * 15 + pebble * 11 - trackWear * 7;
 
       const idx = (y * W + x) * 4;
-      d[idx] = Math.max(0, Math.min(255, base * 0.97));
-      d[idx + 1] = Math.max(0, Math.min(255, base * 0.99));
-      d[idx + 2] = Math.max(0, Math.min(255, base * 1.04));
+      d[idx] = Math.max(0, Math.min(255, base * 0.96));
+      d[idx + 1] = Math.max(0, Math.min(255, base * 0.98));
+      d[idx + 2] = Math.max(0, Math.min(255, base * 1.03));
       d[idx + 3] = 255;
 
       const rough = wet
-        ? Math.round((0.10 + (1 - puddle) * 0.30) * 255)
-        : Math.round((0.66 - trackWear * 0.14 + nVal * 0.12) * 255);
+        ? Math.round((0.06 + (1 - puddle) * 0.26) * 255)
+        : Math.round((0.62 - trackWear * 0.18 + grain * 0.09 + nVal * 0.08) * 255);
       const ao = Math.round((0.76 + nVal * 0.24) * 255);
       surf[idx] = hVal;
       surf[idx + 1] = Math.max(16, Math.min(255, rough));
@@ -89,7 +96,7 @@ export function buildRoadTextures(wet = false) {
     surface: surf,
     pbr,
     mode: 'ground',
-    tile: 0.16,
+    tile: 0.42,
     relief: wet ? 0.008 : 0.018
   };
 }
