@@ -155,3 +155,62 @@ export function buildForgedCarbonTexture() {
     relief: 0.002
   };
 }
+
+/**
+ * Loads a real photographic PBR texture (JPEG/PNG) and computes matching Sobel normal,
+ * roughness, height, and AO channels directly for Moonstone cinematic.mjs projectedTextures.
+ */
+export async function loadPhotoPbrTexture(url, { mode = 'ground', tile = 0.28, relief = 0.018, wet = false, darken = 1.0 } = {}) {
+  const img = await new Promise((resolve, reject) => {
+    const el = new Image();
+    el.onload = () => resolve(el);
+    el.onerror = reject;
+    el.src = url;
+  });
+  const W = 512, H = 512;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(img, 0, 0, W, H);
+  const raw = ctx.getImageData(0, 0, W, H).data;
+  const pixels = new Uint8Array(W * H * 4);
+  const lum = new Float32Array(W * H);
+  for (let i = 0, p = 0; i < raw.length; i += 4, p++) {
+    const r = Math.min(255, Math.round(raw[i] * darken));
+    const g = Math.min(255, Math.round(raw[i + 1] * darken));
+    const b = Math.min(255, Math.round(raw[i + 2] * darken));
+    pixels[i] = r; pixels[i + 1] = g; pixels[i + 2] = b; pixels[i + 3] = 255;
+    lum[p] = (r * 0.299 + g * 0.587 + b * 0.114) / 255;
+  }
+  const surface = new Uint8Array(W * H * 4);
+  const pbr = new Uint8Array(W * H * 4);
+  const strength = wet ? 1.4 : 2.8;
+  for (let y = 0; y < H; y++) {
+    const ym = (y - 1 + H) & 511, yp = (y + 1) & 511;
+    for (let x = 0; x < W; x++) {
+      const xm = (x - 1 + W) & 511, xp = (x + 1) & 511;
+      const hC = lum[y * W + x];
+      const dx = (lum[y * W + xp] - lum[y * W + xm]) * strength;
+      const dy = (lum[yp * W + x] - lum[ym * W + x]) * strength;
+      const inv = 1 / Math.hypot(dx, dy, 1);
+      const nx = Math.max(0, Math.min(255, Math.round((-dx * inv * 0.5 + 0.5) * 255)));
+      const ny = Math.max(0, Math.min(255, Math.round((-dy * inv * 0.5 + 0.5) * 255)));
+      const u = x / 511, v = y / 511;
+      const puddle = wet ? Math.max(0, Math.min(1, (Math.sin(u * Math.PI * 2) * Math.cos(v * Math.PI * 2) * 0.5 + 0.5) * 0.6 + 0.25)) : 0;
+      const idx = (y * W + x) * 4;
+      const rough = wet
+        ? Math.round((0.08 + (1 - puddle) * 0.26) * 255)
+        : Math.round((0.58 + (1 - hC) * 0.28) * 255);
+      const ao = Math.round((0.72 + hC * 0.28) * 255);
+      surface[idx] = Math.round(hC * 255);
+      surface[idx + 1] = Math.max(16, Math.min(255, rough));
+      surface[idx + 2] = ao;
+      surface[idx + 3] = 255;
+      pbr[idx] = wet ? Math.round(128 + (nx - 128) * (1 - puddle * 0.65)) : nx;
+      pbr[idx + 1] = wet ? Math.round(128 + (ny - 128) * (1 - puddle * 0.65)) : ny;
+      pbr[idx + 2] = wet ? Math.round(puddle * 42) : 6;
+      pbr[idx + 3] = ao;
+    }
+  }
+  return { width: W, height: H, pixels, surface, pbr, mode, tile, relief };
+}

@@ -1,4 +1,4 @@
-// MOONSKAI RACER v2.7 — Pure Moonstone Native WebGL2 Rival Supercar Racing Engine (ZERO Three.js)
+// MOONSKAI RACER v2.8 — Pure Moonstone Native WebGL2 Rival Supercar Racing Engine (ZERO Three.js)
 // ZERO commuter/oncoming traffic: 4 competitive AI rival supercars + slipstream drafting + tire drift smoke!
 import {
   createCinematicRenderer,
@@ -12,7 +12,7 @@ import {
   nativeQuaternionFromEuler
 } from '../engine/native_scene/index.mjs';
 import { evaluateMultiplaneLayers } from '../engine/construction_math/index.mjs';
-import { buildRoadTextures, buildForgedCarbonTexture } from './textures.mjs';
+import { buildRoadTextures, buildForgedCarbonTexture, loadPhotoPbrTexture } from './textures.mjs';
 import {
   buildHeroCarMeshes,
   buildRivalSupercarMesh,
@@ -98,8 +98,18 @@ function fmtTime(sec) {
 }
 
 async function boot() {
-  const roadTexDry = buildRoadTextures(false);
-  const roadTexWet = buildRoadTextures(true);
+  let roadTexDry = buildRoadTextures(false);
+  let roadTexWet = buildRoadTextures(true);
+  let terrainPhotoTex = null;
+  try {
+    [roadTexDry, roadTexWet, terrainPhotoTex] = await Promise.all([
+      loadPhotoPbrTexture('./assets/asphalt_pbr.jpg', { mode: 'ground', tile: 0.26, relief: 0.016, wet: false, darken: 0.92 }),
+      loadPhotoPbrTexture('./assets/asphalt_pbr.jpg', { mode: 'ground', tile: 0.26, relief: 0.010, wet: true, darken: 0.62 }),
+      loadPhotoPbrTexture('./assets/terrain_rock_pbr.jpg', { mode: 'world', tile: 0.055, relief: 0.022, wet: false, darken: 0.90 })
+    ]);
+  } catch (err) {
+    console.warn('Photo PBR texture load fallback:', err);
+  }
   const forgedCarbonTex = buildForgedCarbonTexture();
 
   const urlParams = new URLSearchParams(location.search);
@@ -296,20 +306,24 @@ async function boot() {
     for (let li = 0; li < HERO_LIVERIES.length; li++) surfacePresets[`ml01-body-${li}`] = 'paint';
     for (let i = 0; i < rivalSpecs.length; i++) surfacePresets[`rival-m-${i}`] = 'paint';
 
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const projectedTextures = {
+      road: roadTexDry,
+      'road-wet': roadTexWet,
+      'ml01-aero': forgedCarbonTex,
+      'ml01-wing': forgedCarbonTex
+    };
+    if (terrainPhotoTex) projectedTextures.land = terrainPhotoTex;
     renderer = createCinematicRenderer(canvas, {
+      pixelRatio: dpr,
       foliage: world.foliageIds,
-      shadowSize: compact ? 512 : 1024,
-      antialias: false,
+      shadowSize: compact ? 1024 : 2048,
+      antialias: true,
       preserveDrawingBuffer: location.search.includes('qa'),
       sun,
-      exposure: activeTrackId === 'wangan' ? 1.05 : activeTrackId === 'mojave' ? 1.15 : activeTrackId === 'redwood' ? 1.12 : 1.18,
+      exposure: activeTrackId === 'wangan' ? 0.98 : activeTrackId === 'mojave' ? 0.96 : activeTrackId === 'redwood' ? 0.96 : 0.92,
       probe: terrainProbe || undefined,
-      projectedTextures: {
-        road: roadTexDry,
-        'road-wet': roadTexWet,
-        'ml01-aero': forgedCarbonTex,
-        'ml01-wing': forgedCarbonTex
-      }
+      projectedTextures
     });
 
     elTrackName.textContent = cfg.name;
@@ -1083,7 +1097,7 @@ async function boot() {
     lastRenderMetrics = renderer.render(graph, cam, {
       finish: fxConfig.finish,
       focus: camMode === 'cockpit' ? 0 : fxConfig.focus,
-      temporal: true,
+      temporal: false,
       realm,
       quality,
       airDensity: wetMode ? Math.max(cfg.airDensity, 0.0072) : cfg.airDensity,
@@ -1093,11 +1107,11 @@ async function boot() {
       surfacePresets,
       shadows: quality > 0,
       shadowCenter: [car.x, car.y, car.z],
-      shadowRadius: 115,
+      shadowRadius: 60,
       sun,
       lights: carLights,
       lightColors: carLightColors,
-      speed: Math.abs(car.speed) * 0.55
+      speed: Math.abs(car.speed) * 0.12
     });
 
     // Live Moonstone Multiplane Parallax Layer evaluation (evaluateMultiplaneLayers)

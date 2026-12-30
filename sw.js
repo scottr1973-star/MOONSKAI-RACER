@@ -1,4 +1,4 @@
-const CACHE = 'moonskai-racer-v2-7';
+const CACHE = 'moonskai-racer-v2-8';
 const CORE = [
   './',
   './index.html',
@@ -6,6 +6,8 @@ const CORE = [
   './assets/moonskai_logo.jpg',
   './assets/icon-192.png',
   './assets/icon-512.png',
+  './assets/asphalt_pbr.jpg',
+  './assets/terrain_rock_pbr.jpg',
   './src/main.mjs',
   './src/track.mjs',
   './src/vehicles.mjs',

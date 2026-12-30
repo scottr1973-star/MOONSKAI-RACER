@@ -79,7 +79,7 @@ float shadow(vec3 N){
  vec4 q=uShadowVP*vec4(p+N*.16,1.);
  vec3 s=q.xyz/q.w*.5+.5;
  if(s.x<=0.||s.x>=1.||s.y<=0.||s.y>=1.||s.z<=0.||s.z>=1.)return 1.;
- float bias=.0018+.0028*(1.-max(dot(N,uSun),0.)),sum=0.;
+ float bias=(uProjection==4?.0075:.0022)+.0032*(1.-max(dot(N,uSun),0.)),sum=0.;
  if(uQuality==0)return step(s.z-bias,texture(uShadow,s.xy).r);
  if(uQuality==2){
   // Estimate penumbra from the depth separation of the closest blockers.

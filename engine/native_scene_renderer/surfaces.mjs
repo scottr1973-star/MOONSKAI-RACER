@@ -62,22 +62,27 @@ void detail16(inout vec3 base,inout vec3 N,inout float metal,inout float rough,i
  }
  if(uFinish==2){wave16(base,N,rough,metal);return;}
  if(uFinish==1){
-  // Organic multi-octave alpine/canyon terrain without harsh polygon crack lines
+  // Photo-textured alpine/canyon terrain blended with snow caps at high peaks
   float up=clamp(N.y,0.,1.);
-  float macro=tri16(p*.09,N);
-  float mid=tri16(p*.36+macro*.25,N);
-  float grit=tri16(p*2.6,N);
-  float strata=sin(p.y*.42+macro*3.2)*.5+.5;
-  vec3 rockCol=mix(vec3(.20,.165,.142),vec3(.34,.285,.245),strata*.65+mid*.35);
-  vec3 grassCol=mix(vec3(.065,.135,.038),vec3(.135,.215,.062),macro*.6+grit*.4);
-  vec3 snowCol=vec3(.92,.955,1.0);
-  float grass=smoothstep(.48,.82,up)*(.62+.38*macro);
-  float snow=smoothstep(22.,38.,p.y+macro*8.)*smoothstep(.28,.74,up);
-  base=mix(mix(rockCol,grassCol,grass),snowCol,snow);
-  base*=mix(.84,1.12,grit*.55+mid*.45);
-  metal=0.;rough=mix(.92,.78,snow);
-  ao*=mix(.82,1.,smoothstep(.15,.7,up));
-  N=surfaceGradient(N,.048*mid+.026*grit);
+  float macro=tri16(p*.08,N);
+  float mid=tri16(p*.34+macro*.25,N);
+  float grit=tri16(p*2.2,N);
+  if(uTextured){
+   vec3 photo=base*mix(.78,1.14,macro*.55+grit*.45);
+   float snow=smoothstep(30.,48.,p.y+macro*9.)*smoothstep(.42,.80,up);
+   base=mix(photo,vec3(.82,.87,.93),snow*.78);
+   metal=0.;rough=mix(.88,.76,snow);
+   ao*=mix(.76,1.,smoothstep(.12,.68,up));
+   N=surfaceGradient(N,.034*mid+.018*grit);
+  }else{
+   float strata=sin(p.y*.42+macro*3.2)*.5+.5;
+   vec3 rockCol=mix(vec3(.20,.165,.142),vec3(.34,.285,.245),strata*.65+mid*.35);
+   vec3 grassCol=mix(vec3(.065,.135,.038),vec3(.135,.215,.062),macro*.6+grit*.4);
+   float grass=smoothstep(.48,.82,up)*(.62+.38*macro);
+   float snow=smoothstep(26.,42.,p.y+macro*8.)*smoothstep(.35,.78,up);
+   base=mix(mix(rockCol,grassCol,grass),vec3(.85,.90,.95),snow);
+   metal=0.;rough=mix(.92,.78,snow);
+  }
   return;
  }
  if(uFinish==3||uFinish==7){
@@ -112,13 +117,12 @@ vec3 finish16(vec3 lit,vec3 base,vec3 V,vec3 N,float visibility){
   // Crisp analytical HDRI automotive reflection: sky dome + bright horizon band + dark road bounce
   vec3 skyRef=sky16(normalize(vec3(R.x,max(R.y,.02),R.z)),uSun);
   vec3 roadRef=mix(vec3(.028,.032,.042),vec3(.12,.14,.18),smoothstep(-.65,-.02,R.y));
-  float horizLine=exp(-abs(R.y-.02)*18.)*.62;
-  float skyStripe=exp(-abs(R.y-.32)*10.)*.22;
-  vec3 envRef=mix(roadRef,skyRef*1.32,smoothstep(-.04,.08,R.y))+vec3(.96,.98,1.)*(horizLine+skyStripe);
-  // Dual-layer clearcoat Fresnel + razor-sharp solar highlight
-  float f0=isGlass?.14:.09;
-  float coat=f0+(1.-f0)*pow(1.-ndv,3.4);
-  float coatStr=isGlass?.95:.86;
+  float horizLine=exp(-abs(R.y-.02)*26.)*.32;
+  vec3 envRef=mix(roadRef,skyRef*.82,smoothstep(-.04,.10,R.y))+vec3(.92,.95,1.)*horizLine;
+  // Dual-layer automotive clearcoat: preserves deep metallic basecoat without washing fenders white
+  float f0=isGlass?.10:.045;
+  float coat=f0+(1.-f0)*pow(1.-ndv,4.2);
+  float coatStr=isGlass?.88:.62;
   vec3 coatSpec=brdf(N,V,uSun,vec3(.04),0.,isGlass?.035:.055,uSunColor*1.65)*visibility;
   // Subtle deep clearcoat darkening at direct angle + vivid glossy reflection at grazing curves
   lit=lit*(1.-coat*coatStr)+envRef*coat*coatStr+coatSpec;
