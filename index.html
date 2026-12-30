@@ -28,11 +28,129 @@
     }
     #viewport { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 
+    /* =====================================================================
+       PHOTOREALISTIC 1ST-PERSON ML-01 HYPERCAR COCKPIT HUD (CAM: COCKPIT)
+       ===================================================================== */
+    #cockpit-hud {
+      position: fixed; inset: 0; pointer-events: none; z-index: 6;
+      opacity: 0; transition: opacity 0.22s ease;
+      overflow: hidden;
+    }
+    body.cockpit-view #cockpit-hud { opacity: 1; }
+    body.cockpit-view .tach { opacity: 0; pointer-events: none; }
+
+    #cockpit-interior {
+      position: absolute; inset: -14px;
+      will-change: transform;
+    }
+    .cockpit-svg {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      display: block;
+    }
+    #cockpit-rain {
+      position: absolute; inset: 0; opacity: 0; transition: opacity 0.35s;
+      pointer-events: none;
+    }
+    body.cockpit-view.cockpit-wet #cockpit-rain { opacity: 0.72; }
+
+    /* Recessed OLED Motorsport Instrument Cluster inside Carbon Binnacle */
+    .cockpit-cluster {
+      position: absolute;
+      left: 50%; bottom: 17.5%;
+      transform: translateX(-50%);
+      width: min(372px, 45vw);
+      height: min(112px, 19vh);
+      background: radial-gradient(ellipse at 50% 35%, rgba(12, 26, 52, 0.94), rgba(4, 8, 16, 0.97));
+      border: 1.5px solid rgba(72, 188, 255, 0.42);
+      border-radius: 18px 18px 10px 10px;
+      box-shadow:
+        inset 0 0 22px rgba(24, 140, 255, 0.22),
+        inset 0 6px 14px rgba(0, 0, 0, 0.85),
+        0 4px 20px rgba(0, 0, 0, 0.85);
+      display: grid;
+      grid-template-columns: 1fr 1.35fr 1fr;
+      align-items: center;
+      padding: 6px 12px 8px;
+      gap: 6px;
+      overflow: hidden;
+    }
+    .cockpit-cluster::before {
+      content: "";
+      position: absolute; inset: 0;
+      background: linear-gradient(165deg, rgba(255,255,255,0.09) 0%, rgba(255,255,255,0.0) 44%);
+      pointer-events: none;
+    }
+    .ck-wing { display: flex; flex-direction: column; gap: 5px; z-index: 1; }
+    .ck-wing.right { align-items: flex-end; text-align: right; }
+    .ck-label { font-size: 8px; font-weight: 800; letter-spacing: 1.1px; color: #7fa8d4; }
+    .ck-val { font-size: 12px; font-weight: 900; color: #e8f5ff; font-variant-numeric: tabular-nums; }
+    .ck-bar-track {
+      width: 100%; height: 6px; border-radius: 99px;
+      background: rgba(255,255,255,0.1); overflow: hidden;
+    }
+    #ck-nitro-bar {
+      height: 100%; width: 100%;
+      background: linear-gradient(90deg, #0b66ff, #44e8ff);
+      box-shadow: 0 0 8px rgba(58, 232, 255, 0.7);
+    }
+    .ck-g-track {
+      position: relative; width: 100%; height: 7px; border-radius: 99px;
+      background: rgba(255,255,255,0.12);
+    }
+    .ck-g-center {
+      position: absolute; left: 50%; top: 0; bottom: 0; width: 1px;
+      background: rgba(255,255,255,0.38);
+    }
+    #ck-g-dot {
+      position: absolute; top: 50%; left: 50%;
+      width: 9px; height: 9px; border-radius: 50%;
+      transform: translate(-50%, -50%);
+      background: #3ae8ff; box-shadow: 0 0 8px #3ae8ff;
+    }
+    .ck-center {
+      position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      z-index: 1; height: 100%;
+    }
+    .ck-rpm-svg {
+      position: absolute; top: -4px; left: 50%; transform: translateX(-50%);
+      width: 124px; height: 68px; pointer-events: none;
+    }
+    .ck-speed-row { display: flex; align-items: baseline; gap: 4px; margin-top: 14px; }
+    #ck-speed {
+      font-size: clamp(22px, 3.6vw, 34px); font-weight: 900; line-height: 0.95;
+      color: #fff; font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 14px rgba(58, 232, 255, 0.45);
+    }
+    .ck-unit { font-size: 8px; font-weight: 800; color: #7fa8d4; letter-spacing: 1px; }
+    .ck-gear-row { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+    #ck-gear {
+      font-size: 13px; font-weight: 900; color: #3ae8ff;
+      background: rgba(58, 232, 255, 0.16); border: 1px solid rgba(58, 232, 255, 0.45);
+      border-radius: 4px; padding: 0 6px; line-height: 1.35;
+    }
+    #ck-rpm-num { font-size: 9px; font-weight: 800; color: #9fc2e8; font-variant-numeric: tabular-nums; }
+
+    /* Live Rotating Hypercar Forged-Carbon Steering Wheel with Shift LEDs */
+    .cockpit-wheel-wrap {
+      position: absolute;
+      left: 50%; bottom: -22%;
+      width: min(312px, 37vw);
+      height: min(312px, 37vw);
+      transform: translateX(-50%);
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: none;
+    }
+    #cockpit-wheel {
+      width: 100%; height: 100%;
+      will-change: transform;
+      filter: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.92));
+    }
+
     /* Top HUD Bar */
     .hud-top {
       position: fixed; top: 10px; left: 12px; right: 12px;
       display: flex; justify-content: space-between; align-items: flex-start;
-      pointer-events: none; z-index: 10; gap: 10px;
+      pointer-events: none; z-index: 12; gap: 10px;
     }
     .panel {
       background: var(--glass); border: 1px solid var(--border);
@@ -63,15 +181,15 @@
     #hud-banner {
       position: fixed; top: 82px; left: 50%; transform: translateX(-50%) scale(0.92);
       font-size: 17px; font-weight: 900; letter-spacing: 2px; text-shadow: 0 2px 14px rgba(0,0,0,0.85);
-      opacity: 0; transition: opacity 0.2s, transform 0.2s; pointer-events: none; z-index: 12;
-      background: rgba(6, 12, 24, 0.7); padding: 6px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.18);
+      opacity: 0; transition: opacity 0.2s, transform 0.2s; pointer-events: none; z-index: 15;
+      background: rgba(6, 12, 24, 0.74); padding: 6px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.18);
     }
     #hud-banner.show { opacity: 1; transform: translateX(-50%) scale(1); }
 
     /* Bottom-Right Digital Tachometer */
     .tach {
       position: fixed; right: 14px; bottom: 14px; z-index: 10;
-      min-width: 196px; padding: 10px 14px; transition: bottom 0.2s;
+      min-width: 196px; padding: 10px 14px; transition: bottom 0.2s, opacity 0.2s;
     }
     body.controls-visible .tach { bottom: 222px; }
     .speed-line { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
@@ -84,7 +202,7 @@
     }
     .bar-wrap { margin-top: 7px; height: 6px; background: rgba(255,255,255,0.12); border-radius: 99px; overflow: hidden; }
     #hud-rpm-fill { height: 100%; width: 20%; background: linear-gradient(90deg, #28d8ff, #ffbe2e, #ff3444); transition: width 0.05s; }
-    .nitro-label { display: flex; justify-content: space-between; font-size: 9px; font-weight: 800; letter-spacing: 1px; color: #7edfff; margin-top: 6px; }
+    .nitro-label { display: flex; justify-content: space-between; gap: 10px; font-size: 9px; font-weight: 800; letter-spacing: 0.8px; color: #7edfff; margin-top: 6px; }
     #hud-nitro-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #0b66ff, #4ee8ff); transition: width 0.08s; }
 
     /* Bottom-Left Engine Telemetry Line */
@@ -102,14 +220,15 @@
       pointer-events: none; z-index: 14;
     }
     body.controls-visible #driving-controls { display: flex; }
+    body.cockpit-view #driving-controls .wheel-dock { opacity: 0.78; }
 
     .wheel-dock {
-      position: relative; width: 156px; height: 156px;
+      position: relative; width: 152px; height: 152px;
       display: flex; align-items: center; justify-content: center;
       pointer-events: auto; touch-action: none;
     }
     .wheel-ring {
-      width: 148px; height: 148px; border-radius: 50%;
+      width: 144px; height: 144px; border-radius: 50%;
       position: relative; display: flex; align-items: center; justify-content: center;
       cursor: grab; touch-action: none;
       filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.7));
@@ -120,8 +239,9 @@
     .wheel-badge {
       position: absolute; top: -22px; left: 50%; transform: translateX(-50%);
       font-size: 9px; font-weight: 800; letter-spacing: 1px; color: #8fe8ff;
-      background: rgba(6, 12, 24, 0.75); border: 1px solid var(--border);
-      padding: 2px 8px; border-radius: 999px; white-space: nowrap; pointer-events: none;
+      background: rgba(6, 12, 24, 0.78); border: 1px solid var(--border);
+      padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+      pointer-events: auto; cursor: pointer;
     }
 
     .pedal-bank {
@@ -157,59 +277,337 @@
       background: rgba(255,255,255,0.22); margin-top: 6px; pointer-events: none;
     }
 
-    @media (max-width: 900px) {
-      .tach { min-width: 158px; padding: 7px 10px; }
-      #hud-speed { font-size: 30px; }
-      .wheel-dock { width: 136px; height: 136px; }
-      .wheel-ring { width: 130px; height: 130px; }
-      .pedal.gas { width: 60px; height: 96px; }
-      .pedal.brake { width: 56px; height: 74px; }
-      .pedal.drift, .pedal.nitro { width: 56px; height: 46px; }
-    }
-
     /* Splash Overlay */
     #splash {
       position: fixed; inset: 0; z-index: 30;
       display: flex; align-items: center; justify-content: center;
       background: radial-gradient(circle at 50% 35%, rgba(12, 42, 98, 0.55), rgba(4, 8, 16, 0.88));
       backdrop-filter: blur(5px); transition: opacity 0.35s;
+      padding: 12px;
     }
     #splash.hidden { opacity: 0; pointer-events: none; }
     .splash-card {
-      max-width: 480px; width: 92%; padding: 24px 22px; text-align: center;
-      background: rgba(8, 15, 28, 0.9); border: 1.5px solid var(--border);
+      max-width: 480px; width: 94%; max-height: 94vh; overflow-y: auto;
+      padding: 22px 20px; text-align: center;
+      background: rgba(8, 15, 28, 0.92); border: 1.5px solid var(--border);
       border-radius: 18px; box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65);
     }
     .splash-logo {
-      width: 84px; height: 84px; border-radius: 16px; border: 1.5px solid var(--cyan);
-      margin-bottom: 10px; object-fit: cover; pointer-events: none; -webkit-user-drag: none;
+      width: 78px; height: 78px; border-radius: 15px; border: 1.5px solid var(--cyan);
+      margin-bottom: 8px; object-fit: cover; pointer-events: none; -webkit-user-drag: none;
     }
-    .splash-card h1 { margin: 0; font-size: 26px; font-weight: 900; letter-spacing: 2px; }
-    .splash-card .sub { color: var(--cyan); font-size: 12px; font-weight: 800; letter-spacing: 1.8px; margin-top: 4px; }
-    .splash-card p { font-size: 13px; line-height: 1.48; color: #c7d9f2; margin: 12px 0 14px; }
+    .splash-card h1 { margin: 0; font-size: 25px; font-weight: 900; letter-spacing: 2px; }
+    .splash-card .sub { color: var(--cyan); font-size: 11px; font-weight: 800; letter-spacing: 1.6px; margin-top: 4px; }
+    .splash-card p { font-size: 12.5px; line-height: 1.44; color: #c7d9f2; margin: 10px 0 12px; }
 
     .ctrl-picker {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 14px;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 10px;
     }
     .ctrl-opt {
       background: rgba(14, 24, 44, 0.82); border: 1px solid var(--border);
-      color: #cfe4ff; border-radius: 9px; padding: 8px 6px;
+      color: #cfe4ff; border-radius: 9px; padding: 7px 6px;
       font-size: 10px; font-weight: 800; letter-spacing: 0.6px; cursor: pointer;
     }
     .ctrl-opt.selected {
       background: rgba(14, 88, 232, 0.65); border-color: var(--cyan); color: #fff;
     }
-
     .start-btn {
-      width: 100%; padding: 13px 20px; border: none; border-radius: 10px;
+      width: 100%; padding: 12px 18px; border: none; border-radius: 10px;
       background: linear-gradient(135deg, #0e58e8, #22c8ff); color: #fff;
       font-size: 15px; font-weight: 900; letter-spacing: 1.6px; cursor: pointer;
     }
-    .keys-hint { margin-top: 11px; font-size: 11px; color: #8da7cc; }
+    .keys-hint { margin-top: 9px; font-size: 10.5px; color: #8da7cc; }
+
+    @media (max-width: 900px) {
+      .tach { min-width: 156px; padding: 7px 10px; }
+      #hud-speed { font-size: 30px; }
+      .wheel-dock { width: 132px; height: 132px; }
+      .wheel-ring { width: 126px; height: 126px; }
+      .pedal.gas { width: 58px; height: 92px; }
+      .pedal.brake { width: 54px; height: 72px; }
+      .pedal.drift, .pedal.nitro { width: 54px; height: 44px; }
+    }
+
+    /* =====================================================================
+       MOBILE LANDSCAPE ZERO-OVERLAP LAYOUT (e.g. 800x360 Phone Viewport)
+       ===================================================================== */
+    @media (max-height: 500px) {
+      .hud-top { top: 6px; left: 8px; right: 8px; gap: 6px; }
+      .panel { padding: 5px 8px; border-radius: 8px; }
+      .brand-row { gap: 6px; }
+      .brand-row img { width: 24px; height: 24px; border-radius: 5px; }
+      .brand-title { font-size: 11px; letter-spacing: 1px; }
+      .brand-sub { font-size: 8.5px; }
+      .lap-row { margin-top: 2px; gap: 8px; font-size: 10px; }
+      .controls-cluster { gap: 4px; max-width: 62vw; }
+      .hud-btn { padding: 4px 7px; font-size: 9.5px; border-radius: 6px; }
+      #hud-banner { top: 56px; font-size: 13px; padding: 4px 12px; }
+
+      /* Dock Tachometer cleanly at Bottom-Center between wheel & pedals (ZERO overlap!) */
+      .tach, body.controls-visible .tach {
+        right: auto; left: 50%; bottom: 24px;
+        transform: translateX(-50%);
+        min-width: 146px; padding: 5px 10px;
+      }
+      #hud-speed { font-size: 24px; }
+      #hud-gear { font-size: 16px; padding: 1px 7px; min-width: 28px; }
+      .bar-wrap { margin-top: 4px; height: 5px; }
+      .nitro-label { margin-top: 3px; font-size: 8px; }
+
+      #driving-controls { left: 10px; right: 10px; bottom: 24px; }
+      .wheel-dock { width: 108px; height: 108px; }
+      .wheel-ring { width: 102px; height: 102px; }
+      .wheel-badge { top: -18px; font-size: 8px; padding: 1px 6px; }
+      .pedal-bank { gap: 6px; }
+      .pedal-col { gap: 5px; }
+      .pedal.gas { width: 52px; height: 78px; font-size: 11px; border-radius: 9px; }
+      .pedal.brake { width: 48px; height: 60px; font-size: 10px; border-radius: 9px; }
+      .pedal.drift, .pedal.nitro { width: 48px; height: 38px; font-size: 9.5px; border-radius: 8px; }
+
+      #hud-stats { left: 8px; bottom: 4px; font-size: 8.5px; padding: 2px 7px; }
+
+      /* Cockpit cluster & wheel proportioned cleanly for phone landscape */
+      .cockpit-cluster {
+        bottom: 15%; width: min(270px, 42vw); height: 78px; padding: 4px 8px;
+      }
+      .ck-rpm-svg { width: 92px; height: 52px; top: -2px; }
+      #ck-speed { font-size: 21px; }
+      .ck-speed-row { margin-top: 10px; }
+      .cockpit-wheel-wrap { bottom: -25%; width: 220px; height: 220px; }
+
+      /* Compact 2-column Splash Card so IGNITE ENGINE is 100% visible in landscape */
+      .splash-card {
+        max-width: 680px; padding: 12px 16px; text-align: left;
+        display: grid; grid-template-columns: 0.92fr 1.18fr; gap: 14px; align-items: center;
+      }
+      .splash-logo { width: 50px; height: 50px; margin-bottom: 6px; }
+      .splash-card h1 { font-size: 20px; letter-spacing: 1.5px; }
+      .splash-card .sub { font-size: 9.5px; }
+      .splash-card p { font-size: 11px; margin: 6px 0 0; line-height: 1.35; }
+      .ctrl-picker { gap: 5px; margin-bottom: 7px; }
+      .ctrl-opt { padding: 6px 4px; font-size: 9px; }
+      .start-btn { padding: 9px 14px; font-size: 13px; }
+      .keys-hint { margin-top: 6px; font-size: 9px; }
+    }
   </style>
 </head>
 <body>
   <canvas id="viewport"></canvas>
+
+  <!-- PHOTOREALISTIC 1ST-PERSON ML-01 HYPERCAR COCKPIT HUD -->
+  <div id="cockpit-hud" aria-hidden="true">
+    <div id="cockpit-interior">
+      <!-- Windshield Frame, A-Pillars, Rear-View Mirror & Sculpted Carbon/Alcantara Dash Cowl -->
+      <svg class="cockpit-svg" viewBox="0 0 1600 900" preserveAspectRatio="none">
+        <defs>
+          <pattern id="carbonWeave" width="12" height="12" patternUnits="userSpaceOnUse">
+            <rect width="12" height="12" fill="#0d1118" />
+            <rect x="0" y="0" width="6" height="6" fill="#171d28" />
+            <rect x="6" y="6" width="6" height="6" fill="#171d28" />
+            <path d="M0 6 L6 0 M6 12 L12 6" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+          </pattern>
+          <linearGradient id="pillarLeft" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#05070b" />
+            <stop offset="68%" stop-color="#131924" />
+            <stop offset="92%" stop-color="#222d3e" />
+            <stop offset="100%" stop-color="#080b11" />
+          </linearGradient>
+          <linearGradient id="pillarRight" x1="100%" y1="0%" x2="0%" y2="0%">
+            <stop offset="0%" stop-color="#05070b" />
+            <stop offset="68%" stop-color="#131924" />
+            <stop offset="92%" stop-color="#222d3e" />
+            <stop offset="100%" stop-color="#080b11" />
+          </linearGradient>
+          <linearGradient id="dashTop" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#1a2230" />
+            <stop offset="22%" stop-color="#0e131d" />
+            <stop offset="100%" stop-color="#05080e" />
+          </linearGradient>
+          <linearGradient id="mirrorGlass" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#2c4b74" stop-opacity="0.72" />
+            <stop offset="48%" stop-color="#6b8cb4" stop-opacity="0.52" />
+            <stop offset="52%" stop-color="#212834" stop-opacity="0.88" />
+            <stop offset="100%" stop-color="#11161f" stop-opacity="0.95" />
+          </linearGradient>
+          <linearGradient id="windshieldGlare" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.11" />
+            <stop offset="30%" stop-color="#9ad8ff" stop-opacity="0.03" />
+            <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+
+        <!-- Subtle upper windshield glass sheen -->
+        <polygon points="80,0 560,0 260,340 40,340" fill="url(#windshieldGlare)" />
+        <polygon points="1520,0 1120,0 1340,300 1560,300" fill="url(#windshieldGlare)" opacity="0.65" />
+
+        <!-- Slim Roof Header + Sun Visor Strip -->
+        <path d="M 0,0 L 1600,0 L 1600,34 Q 800,58 0,34 Z" fill="#070a10" />
+        <path d="M 90,34 Q 800,56 1510,34" fill="none" stroke="rgba(120,185,255,0.16)" stroke-width="2" />
+
+        <!-- Sculpted Forged-Carbon A-Pillars -->
+        <polygon points="0,0 148,0 74,690 0,720" fill="url(#pillarLeft)" />
+        <polygon points="148,0 156,0 82,688 74,690" fill="rgba(110,195,255,0.16)" />
+        <polygon points="1600,0 1452,0 1526,690 1600,720" fill="url(#pillarRight)" />
+        <polygon points="1452,0 1444,0 1518,688 1526,690" fill="rgba(110,195,255,0.16)" />
+
+        <!-- Center Rear-View Mirror with Carbon Mount -->
+        <rect x="786" y="22" width="28" height="36" rx="4" fill="#0b0f17" />
+        <rect x="656" y="48" width="288" height="58" rx="14" fill="#0a0e16" stroke="#2c3a4f" stroke-width="3" />
+        <rect x="665" y="55" width="270" height="44" rx="9" fill="url(#mirrorGlass)" />
+        <!-- Subtle rear horizon road lines inside mirror -->
+        <polygon points="784,78 816,78 846,99 754,99" fill="rgba(18,24,34,0.65)" />
+        <line x1="800" y1="78" x2="800" y2="99" stroke="rgba(255,212,92,0.55)" stroke-width="2" stroke-dasharray="4 4" />
+        <path d="M 678,59 L 760,59 L 716,95 L 672,95 Z" fill="rgba(255,255,255,0.11)" />
+
+        <!-- Sculpted Alcantara & Forged-Carbon Dashboard Cowl -->
+        <path d="M 0,688 C 190,648 390,636 530,636 C 600,636 635,582 800,582 C 965,582 1000,636 1070,636 C 1210,636 1410,648 1600,688 L 1600,900 L 0,900 Z" fill="url(#dashTop)" />
+        <!-- Forged-carbon upper deck inlay -->
+        <path d="M 38,712 C 210,672 400,660 545,660 C 612,660 650,608 800,608 C 950,608 988,660 1055,660 C 1200,660 1390,672 1562,712 L 1600,900 L 0,900 Z" fill="url(#carbonWeave)" opacity="0.88" />
+
+        <!-- Twin Sapphire-Cyan Contrast Alcantara Stitching -->
+        <path d="M 52,704 C 215,666 400,654 542,654 C 608,654 646,602 800,602 C 954,602 992,654 1058,654 C 1200,654 1385,666 1548,704"
+              fill="none" stroke="#3ae8ff" stroke-width="2" stroke-dasharray="7 6" opacity="0.65" />
+        <path d="M 74,690 C 230,656 410,644 536,644" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="2" />
+        <path d="M 1526,690 C 1370,656 1190,644 1064,644" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="2" />
+
+        <!-- Left & Right Defroster / Carbon Air Vents -->
+        <g opacity="0.72">
+          <polygon points="165,718 330,700 322,728 155,748" fill="#070a10" stroke="#263448" stroke-width="2" />
+          <line x1="176" y1="731" x2="318" y2="714" stroke="#3ae8ff" stroke-width="1.5" opacity="0.55" />
+          <polygon points="1435,718 1270,700 1278,728 1445,748" fill="#070a10" stroke="#263448" stroke-width="2" />
+          <line x1="1424" y1="731" x2="1282" y2="714" stroke="#3ae8ff" stroke-width="1.5" opacity="0.55" />
+        </g>
+
+        <!-- Center Binnacle Hood Shadow Lip -->
+        <path d="M 565,642 C 625,594 670,588 800,588 C 930,588 975,594 1035,642 L 1012,672 L 588,672 Z" fill="#05080f" opacity="0.78" />
+        <!-- Illuminated ML-01 Dash Accent Strip -->
+        <path d="M 1110,708 L 1255,714" stroke="#3ae8ff" stroke-width="2.5" stroke-linecap="round" opacity="0.7" />
+        <text x="1182" y="700" text-anchor="middle" fill="#8fe8ff" font-size="13" font-weight="900" letter-spacing="3" opacity="0.82">MOONSKAI ML-01</text>
+      </svg>
+
+      <!-- Wet-Weather Aerodynamic Windshield Rain Streaks -->
+      <svg id="cockpit-rain" class="cockpit-svg" viewBox="0 0 1600 900" preserveAspectRatio="none">
+        <g stroke="rgba(185,230,255,0.45)" stroke-linecap="round" fill="none">
+          <path d="M 170,120 L 210,230" stroke-width="2.2" />
+          <path d="M 260,80 L 295,195" stroke-width="1.8" />
+          <path d="M 410,130 L 432,220" stroke-width="1.5" />
+          <path d="M 1190,115 L 1165,210" stroke-width="1.7" />
+          <path d="M 1340,95 L 1300,215" stroke-width="2.2" />
+          <path d="M 1420,175 L 1380,290" stroke-width="2.4" />
+          <path d="M 190,320 L 245,425" stroke-width="2.0" />
+          <path d="M 1405,340 L 1350,445" stroke-width="2.0" />
+        </g>
+        <g fill="rgba(210,242,255,0.38)">
+          <circle cx="212" cy="234" r="3.5" />
+          <circle cx="297" cy="199" r="2.8" />
+          <circle cx="1300" cy="218" r="3.5" />
+          <circle cx="1380" cy="294" r="3.2" />
+          <circle cx="247" cy="428" r="3.0" />
+          <circle cx="1348" cy="448" r="3.0" />
+        </g>
+      </svg>
+
+      <!-- Recessed OLED Digital Motorsport Instrument Cluster -->
+      <div class="cockpit-cluster">
+        <div class="ck-wing">
+          <div class="ck-label">NITRO BOOST</div>
+          <div class="ck-bar-track"><div id="ck-nitro-bar"></div></div>
+          <div class="ck-val" id="ck-nitro-pct">100%</div>
+          <div class="ck-label" id="ck-mode" style="color:#3ae8ff;">DRY • SPORT</div>
+        </div>
+
+        <div class="ck-center">
+          <svg class="ck-rpm-svg" viewBox="0 0 140 76">
+            <path d="M 16,66 A 54,54 0 0 1 124,66" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="7" stroke-linecap="round" />
+            <path id="ck-rpm-arc" d="M 16,66 A 54,54 0 0 1 124,66" fill="none" stroke="#3ae8ff" stroke-width="7" stroke-linecap="round" stroke-dasharray="170" stroke-dashoffset="130" />
+          </svg>
+          <div class="ck-speed-row">
+            <span id="ck-speed">0</span>
+            <span class="ck-unit">KM/H</span>
+          </div>
+          <div class="ck-gear-row">
+            <span id="ck-gear">1</span>
+            <span id="ck-rpm-num">1800 RPM</span>
+          </div>
+        </div>
+
+        <div class="ck-wing right">
+          <div class="ck-label">LATERAL G</div>
+          <div class="ck-g-track"><div class="ck-g-center"></div><div id="ck-g-dot"></div></div>
+          <div class="ck-val" id="ck-time">0:00.00</div>
+          <div class="ck-label" id="ck-lap">LAP 1</div>
+        </div>
+      </div>
+
+      <!-- Live Rotating Forged-Carbon GT3/Hypercar Steering Wheel with 10 Shift LEDs -->
+      <div class="cockpit-wheel-wrap">
+        <svg id="cockpit-wheel" viewBox="0 0 320 320">
+          <defs>
+            <linearGradient id="ckRim" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#2c3544" />
+              <stop offset="45%" stop-color="#10151e" />
+              <stop offset="100%" stop-color="#242e3e" />
+            </linearGradient>
+            <linearGradient id="ckAlcantara" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#1b212c" />
+              <stop offset="50%" stop-color="#0d1118" />
+              <stop offset="100%" stop-color="#1e2634" />
+            </linearGradient>
+            <linearGradient id="ckPaddle" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#6a7a92" />
+              <stop offset="100%" stop-color="#232c3b" />
+            </linearGradient>
+          </defs>
+
+          <!-- Brushed Aluminum Shift Paddles behind wheel -->
+          <path d="M 68,108 L 96,118 L 94,164 L 64,154 Z" fill="url(#ckPaddle)" stroke="#0c1018" stroke-width="2" />
+          <path d="M 252,108 L 224,118 L 226,164 L 256,154 Z" fill="url(#ckPaddle)" stroke="#0c1018" stroke-width="2" />
+
+          <!-- Flat-Bottom Hypercar Carbon Rim -->
+          <path d="M 76,264 C 32,226 24,160 44,104 C 66,46 112,24 160,24 C 208,24 254,46 276,104 C 296,160 288,226 244,264 L 222,276 L 98,276 Z"
+                fill="none" stroke="url(#ckRim)" stroke-width="30" stroke-linejoin="round" />
+          <path d="M 76,264 C 32,226 24,160 44,104 C 66,46 112,24 160,24 C 208,24 254,46 276,104 C 296,160 288,226 244,264 L 222,276 L 98,276 Z"
+                fill="none" stroke="rgba(110,198,255,0.22)" stroke-width="2" />
+
+          <!-- Perforated Alcantara Side Grips + Sapphire Accent Piping -->
+          <path d="M 38,118 C 28,156 32,198 54,234" fill="none" stroke="url(#ckAlcantara)" stroke-width="32" stroke-linecap="round" />
+          <path d="M 282,118 C 292,156 288,198 266,234" fill="none" stroke="url(#ckAlcantara)" stroke-width="32" stroke-linecap="round" />
+          <path d="M 48,126 C 41,158 44,192 61,222" fill="none" stroke="#0e58e8" stroke-width="3.5" stroke-linecap="round" opacity="0.85" />
+          <path d="M 272,126 C 279,158 276,192 259,222" fill="none" stroke="#0e58e8" stroke-width="3.5" stroke-linecap="round" opacity="0.85" />
+
+          <!-- 12 O'Clock Sapphire-Cyan Centering Band -->
+          <rect x="150" y="9" width="20" height="30" rx="4" fill="#3ae8ff" />
+
+          <!-- 10 Live RPM Shift Light LEDs embedded in upper carbon rim -->
+          <g id="ck-leds">
+            <circle class="ck-led" cx="98"  cy="38" r="4.2" fill="#182232" />
+            <circle class="ck-led" cx="111" cy="32" r="4.2" fill="#182232" />
+            <circle class="ck-led" cx="125" cy="28" r="4.2" fill="#182232" />
+            <circle class="ck-led" cx="139" cy="25" r="4.2" fill="#182232" />
+            <circle class="ck-led" cx="153" cy="24" r="4.2" fill="#182232" />
+            <circle class="ck-led" cx="167" cy="24" r="4.2" fill="#182232" />
+            <circle class="ck-led" cx="181" cy="25" r="4.2" fill="#182232" />
+            <circle class="ck-led" cx="195" cy="28" r="4.2" fill="#182232" />
+            <circle class="ck-led" cx="209" cy="32" r="4.2" fill="#182232" />
+            <circle class="ck-led" cx="222" cy="38" r="4.2" fill="#182232" />
+          </g>
+
+          <!-- Sculpted Forged-Carbon Spokes + Rotary Telemetry Dials -->
+          <path d="M 44,146 L 122,138 L 122,178 L 48,186 Z" fill="#141b27" stroke="#2c3a4f" stroke-width="2" />
+          <path d="M 276,146 L 198,138 L 198,178 L 272,186 Z" fill="#141b27" stroke="#2c3a4f" stroke-width="2" />
+          <path d="M 136,192 L 184,192 L 176,274 L 144,274 Z" fill="#141b27" stroke="#2c3a4f" stroke-width="2" />
+          <circle cx="88" cy="162" r="10" fill="#0b1019" stroke="#3ae8ff" stroke-width="2" />
+          <circle cx="232" cy="162" r="10" fill="#0b1019" stroke="#ff5e5e" stroke-width="2" />
+
+          <!-- Center Moonskai Carbon Hub -->
+          <circle cx="160" cy="160" r="44" fill="#0b111c" stroke="#3ae8ff" stroke-width="2.6" />
+          <circle cx="160" cy="160" r="37" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1.2" />
+          <text x="160" y="157" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="900" letter-spacing="2">ML-01</text>
+          <text x="160" y="173" text-anchor="middle" fill="#3ae8ff" font-size="8.5" font-weight="800" letter-spacing="2">MOONSKAI</text>
+        </svg>
+      </div>
+    </div>
+  </div>
 
   <div class="hud-top">
     <div class="panel">
@@ -221,6 +619,7 @@
         </div>
       </div>
       <div class="lap-row">
+        <span id="hud-pos" style="color:#3ae8ff;">POS 5/5</span>
         <span id="hud-lap">LAP 1</span>
         <span>TIME <b id="hud-time">0:00.00</b></span>
         <span>SCORE <b id="hud-score">0</b></span>
@@ -232,7 +631,7 @@
       <button class="hud-btn" id="btn-paint">ML-01 SAPPHIRE</button>
       <button class="hud-btn highlight" id="btn-ctrl">CTRL: WHEEL</button>
       <button class="hud-btn" id="btn-weather">ALPINE SUN</button>
-      <button class="hud-btn" id="btn-cam">CAM: CHASE</button>
+      <button class="hud-btn highlight" id="btn-cam">CAM: CHASE</button>
       <button class="hud-btn" id="btn-qual">QUAL: HIGH</button>
       <button class="hud-btn" id="btn-sfx">SFX: ON</button>
     </div>
@@ -246,7 +645,7 @@
       <div id="hud-gear">1</div>
     </div>
     <div class="bar-wrap"><div id="hud-rpm-fill"></div></div>
-    <div class="nitro-label"><span>NITRO AFTERBURNER</span><span>SHIFT</span></div>
+    <div class="nitro-label"><span>NITRO BOOST</span><span>SHIFT</span></div>
     <div class="bar-wrap"><div id="hud-nitro-fill"></div></div>
   </div>
 
@@ -268,26 +667,21 @@
               <stop offset="100%" stop-color="#151d2b" />
             </linearGradient>
           </defs>
-          <!-- Outer carbon motorsport rim -->
           <circle cx="100" cy="100" r="84" fill="none" stroke="url(#rimGrad)" stroke-width="20" />
           <circle cx="100" cy="100" r="93" fill="none" stroke="rgba(90,206,255,0.45)" stroke-width="2" />
           <circle cx="100" cy="100" r="74" fill="none" stroke="rgba(14,88,232,0.5)" stroke-width="2" />
-          <!-- 12 o'clock sapphire-cyan centering stripe -->
           <rect x="93" y="6" width="14" height="20" rx="3" fill="#3ae8ff" />
-          <!-- Sculpted side thumb grips -->
           <path d="M 22 72 A 84 84 0 0 0 22 128" fill="none" stroke="#0e58e8" stroke-width="8" stroke-linecap="round" opacity="0.75" />
           <path d="M 178 72 A 84 84 0 0 1 178 128" fill="none" stroke="#0e58e8" stroke-width="8" stroke-linecap="round" opacity="0.75" />
-          <!-- 3 racing spokes -->
           <polygon points="24,92 80,90 80,110 24,108" fill="url(#spokeGrad)" />
           <polygon points="176,92 120,90 120,110 176,108" fill="url(#spokeGrad)" />
           <polygon points="88,120 112,120 107,178 93,178" fill="url(#spokeGrad)" />
-          <!-- Center Moonskai hub -->
           <circle cx="100" cy="100" r="28" fill="#0b1322" stroke="#3ae8ff" stroke-width="2.5" />
           <text x="100" y="98" text-anchor="middle" fill="#eef6ff" font-size="13" font-weight="900" letter-spacing="1.2">ML</text>
           <text x="100" y="111" text-anchor="middle" fill="#3ae8ff" font-size="7.5" font-weight="800" letter-spacing="1.4">RACER</text>
         </svg>
       </div>
-      <div class="wheel-badge" id="wheel-badge">DRAG WHEEL</div>
+      <div class="wheel-badge" id="wheel-badge">SLIDE WHEEL</div>
     </div>
 
     <div class="pedal-bank">
@@ -304,22 +698,27 @@
 
   <div id="splash">
     <div class="splash-card">
-      <img class="splash-logo" src="./assets/moonskai_logo.jpg" alt="Moonskai Labs" draggable="false" />
-      <h1>MOONSKAI RACER</h1>
-      <div class="sub">ML-01 HYPERCAR • MOONSTONE NATIVE ENGINE</div>
-      <p>Built 100% on the native Moonskai WebGL2 cinematic renderer—zero Three.js. Tear through Norikura Alpine Pass in the custom sapphire-blue Moonskai Labs ML-01.</p>
-      <div class="ctrl-picker" id="track-picker" style="margin-bottom:8px;">
-        <button class="ctrl-opt selected" data-track="norikura" type="button">NORIKURA<br>ALPINE PASS</button>
-        <button class="ctrl-opt" data-track="redwood" type="button">REDWOOD<br>RAIN CANYON</button>
-        <button class="ctrl-opt" data-track="wangan" type="button">TOKYO WANGAN<br>EXPRESSWAY</button>
+      <div class="splash-hero">
+        <img class="splash-logo" src="./assets/moonskai_logo.jpg" alt="Moonskai Labs" draggable="false" />
+        <h1>MOONSKAI RACER</h1>
+        <div class="sub">ML-01 HYPERCAR • MOONSTONE NATIVE ENGINE</div>
+        <p>100% native Moonstone WebGL2 cinematic engine—zero Three.js. Battle 4 rival supercars across 4 courses (zero commuter traffic) with 1st-person Cockpit View, drift smoke & slipstream drafting.</p>
       </div>
-      <div class="ctrl-picker" id="ctrl-picker">
-        <button class="ctrl-opt selected" data-ctrl="wheel" type="button">ON-SCREEN<br>WHEEL</button>
-        <button class="ctrl-opt" data-ctrl="tilt" type="button">TILT<br>STEERING</button>
-        <button class="ctrl-opt" data-ctrl="off" type="button">OFF (PC WHEEL<br>/ KEYS)</button>
+      <div class="splash-actions">
+        <div class="ctrl-picker" id="track-picker" style="grid-template-columns: repeat(2, 1fr);">
+          <button class="ctrl-opt selected" data-track="norikura" type="button">NORIKURA<br>ALPINE PASS</button>
+          <button class="ctrl-opt" data-track="mojave" type="button">MOJAVE<br>CANYON TOUGE</button>
+          <button class="ctrl-opt" data-track="redwood" type="button">REDWOOD<br>RAIN CANYON</button>
+          <button class="ctrl-opt" data-track="wangan" type="button">TOKYO WANGAN<br>EXPRESSWAY</button>
+        </div>
+        <div class="ctrl-picker" id="ctrl-picker">
+          <button class="ctrl-opt selected" data-ctrl="wheel" type="button">ON-SCREEN<br>WHEEL</button>
+          <button class="ctrl-opt" data-ctrl="tilt" type="button">TILT<br>STEERING</button>
+          <button class="ctrl-opt" data-ctrl="off" type="button">OFF (PC WHEEL<br>/ KEYS)</button>
+        </div>
+        <button class="start-btn" id="btn-start">IGNITE ENGINE</button>
+        <div class="keys-hint">WASD / Arrows • Space: Drift • Shift: Nitro • C: Cam (incl. Cockpit) • M: Dry/Wet</div>
       </div>
-      <button class="start-btn" id="btn-start">IGNITE ENGINE</button>
-      <div class="keys-hint">WASD / Arrows • Space: Drift • Shift: Nitro • Gamepad / USB Wheel Supported • C: Cam • M: Dry/Wet</div>
     </div>
   </div>
 

@@ -1,5 +1,6 @@
-// MOONSKAI RACER — Multi-Track Photorealistic Circuit Builder (Norikura Alpine, Redwood Rain Canyon, Tokyo Wangan)
-// Deep-carved roadbed + paved shoulder aprons + embankment skirts = ZERO terrain/grass ever overgrowing the road.
+// MOONSKAI RACER v2.2 — 4-Track Photorealistic Circuit Builder
+// Norikura Alpine Pass • Mojave Canyon Touge • Redwood Rain Canyon • Tokyo Wangan Expressway
+// Deep-carved roadbed + paved shoulder aprons + embankment skirts + apex kerbs + overhead utility lines.
 import { createErosionField } from '../engine/native_scene_renderer/erosion.mjs';
 import { createConifer } from '../engine/native_scene_renderer/cinematic.mjs';
 import { footprintMinimum } from '../engine/native_scene_renderer/surfaces.mjs';
@@ -22,10 +23,12 @@ export const TRACK_CONFIGS = {
     clouds: [38, 22, 0.52],
     barrierStyle: 'guardrail',
     laneStyle: 'double-yellow',
-    treeCount: 250,
+    treeCount: 240,
     treeScale: [1.0, 1.85],
     treeColor: '#254230',
     hasLightPoles: false,
+    hasUtilityPoles: false,
+    hasApexKerbs: true,
     gantryCount: 2,
     terrainAmp: 38,
     rimLift: 46,
@@ -35,6 +38,36 @@ export const TRACK_CONFIGS = {
       [224, 21.0, -34], [168, 23.0, -134], [84, 20.0, -196], [-18, 16.5, -214],
       [-126, 13.5, -184], [-208, 11.5, -110], [-234, 9.5, -14], [-206, 8.0, 96],
       [-148, 6.8, 178], [-74, 5.6, 218]
+    ]
+  },
+  mojave: {
+    id: 'mojave',
+    name: 'MOJAVE CANYON TOUGE',
+    shortName: 'MOJAVE',
+    roadHalfWidth: 7.3,
+    defaultWet: false,
+    realm: 'dusk',
+    sunEl: 34,
+    sunAz: -42,
+    airDensity: 0.0029,
+    clouds: [44, 26, 0.34],
+    barrierStyle: 'guardrail',
+    laneStyle: 'double-yellow',
+    treeCount: 44,
+    treeScale: [0.65, 1.15],
+    treeColor: '#565c3a',
+    hasLightPoles: false,
+    hasUtilityPoles: true,
+    hasApexKerbs: true,
+    gantryCount: 1,
+    terrainAmp: 46,
+    rimLift: 58,
+    seed: 4580,
+    controlPts: [
+      [0, 6.0, 232], [92, 8.0, 216], [178, 13.5, 164], [228, 18.0, 82],
+      [216, 22.0, -18], [156, 25.0, -96], [142, 24.0, -182], [58, 21.0, -222],
+      [-48, 17.5, -202], [-152, 15.0, -172], [-226, 12.0, -94], [-218, 10.0, 18],
+      [-168, 8.2, 136], [-86, 6.8, 212]
     ]
   },
   redwood: {
@@ -50,10 +83,12 @@ export const TRACK_CONFIGS = {
     clouds: [30, 18, 0.72],
     barrierStyle: 'guardrail',
     laneStyle: 'double-yellow',
-    treeCount: 310,
+    treeCount: 300,
     treeScale: [1.65, 2.95],
     treeColor: '#1b3526',
     hasLightPoles: false,
+    hasUtilityPoles: false,
+    hasApexKerbs: true,
     gantryCount: 2,
     terrainAmp: 34,
     rimLift: 52,
@@ -78,10 +113,12 @@ export const TRACK_CONFIGS = {
     clouds: [26, 16, 0.78],
     barrierStyle: 'jersey',
     laneStyle: 'dashed-3lane',
-    treeCount: 110,
+    treeCount: 100,
     treeScale: [1.1, 1.75],
     treeColor: '#1f3628',
     hasLightPoles: true,
+    hasUtilityPoles: false,
+    hasApexKerbs: false,
     gantryCount: 4,
     terrainAmp: 14,
     rimLift: 24,
@@ -240,9 +277,6 @@ function addBox(mesh, cx, cy, cz, sx, sy, sz, matIdx = 0) {
   );
 }
 
-/**
- * Sweeps the main clean highway asphalt ribbon (projected PBR asphalt ground texture).
- */
 function buildRoadAsphaltMesh(spline, roadHW) {
   const m = makeEmptyMesh('HighwayAsphalt', [
     { name: 'Asphalt', color: '#ffffff', metallic: 0.05, roughness: 0.62, smooth: true }
@@ -267,16 +301,14 @@ function buildRoadAsphaltMesh(spline, roadHW) {
   return m;
 }
 
-/**
- * Sweeps solid engineered paved shoulder aprons + sloped embankment skirts down 2.8m
- * so there is NEVER a floating edge and NEVER any terrain grass poking onto the road.
- */
 function buildRoadApronAndMarkingsMesh(spline, cfg) {
+  const isMojave = cfg.id === 'mojave';
   const m = makeEmptyMesh('RoadApronAndMarkings', [
-    { name: 'ShoulderConcrete', color: '#454a52', metallic: 0.04, roughness: 0.84, smooth: true },
-    { name: 'EmbankmentGravel', color: '#3b3c3a', metallic: 0.02, roughness: 0.94, smooth: true },
+    { name: 'ShoulderConcrete', color: isMojave ? '#6f6254' : '#454a52', metallic: 0.04, roughness: 0.86, smooth: true },
+    { name: 'EmbankmentGravel', color: isMojave ? '#8a7054' : '#3b3c3a', metallic: 0.02, roughness: 0.94, smooth: true },
     { name: 'YellowLine',       color: '#f2b824', metallic: 0.02, roughness: 0.42, smooth: false },
-    { name: 'WhiteLine',        color: '#ebeff5', metallic: 0.02, roughness: 0.42, smooth: false }
+    { name: 'WhiteLine',        color: '#ebeff5', metallic: 0.02, roughness: 0.42, smooth: false },
+    { name: 'KerbRed',          color: '#d92828', metallic: 0.04, roughness: 0.46, smooth: false }
   ]);
   const N = spline.samples.length;
   const hw = cfg.roadHalfWidth;
@@ -300,7 +332,6 @@ function buildRoadApronAndMarkingsMesh(spline, cfg) {
         m.faces.push({ v: [a0, b0, b1, a1], m: matIdx });
       }
     } else {
-      // Crisp dashed highway lane markings (2 segments on, 3 off)
       for (let i = 0; i < N; i++) {
         if ((i % 5) >= 2) continue;
         const ni = (i + 1) % N;
@@ -317,13 +348,11 @@ function buildRoadApronAndMarkingsMesh(spline, cfg) {
     }
   }
 
-  // Left & right paved concrete/gravel shoulder aprons + deep embankment skirts (covers carved corridor cleanly)
   addRibbon(-(hw + 2.4), -hw, 0.01, 0.01, 0);
   addRibbon(hw, hw + 2.4, 0.01, 0.01, 0);
   addRibbon(-(hw + 5.2), -(hw + 2.4), -2.85, 0.01, 1);
   addRibbon(hw + 2.4, hw + 5.2, 0.01, -2.85, 1);
 
-  // Crisp raised 3D lane markings (proud by 0.045m so zero Z-fighting)
   if (cfg.laneStyle === 'dashed-3lane') {
     const laneOff = hw * 0.34;
     addRibbon(-laneOff - 0.11, -laneOff + 0.11, 0.048, 0.048, 3, true);
@@ -332,18 +361,39 @@ function buildRoadApronAndMarkingsMesh(spline, cfg) {
     addRibbon(-0.22, -0.07, 0.048, 0.048, 2, false);
     addRibbon( 0.07,  0.22, 0.048, 0.048, 2, false);
   }
-  // Solid white outer fog lines
   addRibbon(-(hw - 0.38), -(hw - 0.16), 0.048, 0.048, 3, false);
   addRibbon( (hw - 0.16),  (hw - 0.38), 0.048, 0.048, 3, false);
+
+  // Red & white painted racing apex kerbs on tight curves (inspired by LaFerrari / Carrera GT clips!)
+  if (cfg.hasApexKerbs) {
+    for (let i = 0; i < N; i++) {
+      const prev = spline.samples[(i - 4 + N) % N];
+      const cur = spline.samples[i];
+      const next = spline.samples[(i + 4) % N];
+      const cross = (cur.tangent[0] - prev.tangent[0]) * (next.tangent[2] - cur.tangent[2]) -
+                    (cur.tangent[2] - prev.tangent[2]) * (next.tangent[0] - cur.tangent[0]);
+      if (Math.abs(cross) > 0.00055) {
+        const s1 = spline.samples[(i + 1) % N];
+        const innerSide = cross > 0 ? -1 : 1;
+        const latA = innerSide * (hw - 0.12);
+        const latB = innerSide * (hw + 0.62);
+        const b = m.vertices.length;
+        const matIdx = i % 2 === 0 ? 4 : 3;
+        m.vertices.push(
+          [cur.pos[0] + cur.right[0] * latA, cur.pos[1] + 0.055, cur.pos[2] + cur.right[2] * latA],
+          [cur.pos[0] + cur.right[0] * latB, cur.pos[1] + 0.095, cur.pos[2] + cur.right[2] * latB],
+          [s1.pos[0]  + s1.right[0]  * latB, s1.pos[1]  + 0.095, s1.pos[2]  + s1.right[2]  * latB],
+          [s1.pos[0]  + s1.right[0]  * latA, s1.pos[1]  + 0.055, s1.pos[2]  + s1.right[2]  * latA]
+        );
+        m.faces.push({ v: innerSide > 0 ? [b, b + 1, b + 2, b + 3] : [b, b + 3, b + 2, b + 1], m: matIdx });
+      }
+    }
+  }
 
   validateMeshDocument(m);
   return m;
 }
 
-/**
- * Sweeps continuous road barriers: galvanized steel W-beam guardrails (Alpine/Redwood)
- * or tall concrete Jersey walls (Tokyo Wangan Expressway).
- */
 function buildBarrierMesh(spline, cfg) {
   const isJersey = cfg.barrierStyle === 'jersey';
   const m = makeEmptyMesh('HighwayBarriers', isJersey
@@ -405,7 +455,6 @@ function buildGantryMesh(roadHW) {
   addBox(truss,  half, 3.8, 0, 0.48, 7.8, 0.48, 0);
   addBox(truss, 0, 7.2, 0, span + 0.6, 0.44, 0.44, 0);
   addBox(truss, 0, 6.2, 0, span + 0.6, 0.28, 0.28, 0);
-  // Crisp green highway sign board + bright white border strip
   addBox(truss, 0, 6.65, 0.28, Math.min(11.5, span * 0.68), 1.95, 0.12, 1);
   addBox(truss, 0, 7.56, 0.35, Math.min(11.5, span * 0.68), 0.10, 0.05, 2);
   addBox(truss, 0, 5.74, 0.35, Math.min(11.5, span * 0.68), 0.10, 0.05, 2);
@@ -421,6 +470,61 @@ function buildLightPoleMesh() {
   addBox(m, 0, 4.4, 0, 0.24, 9.0, 0.24, 0);
   addBox(m, -1.6, 8.7, 0, 3.4, 0.18, 0.18, 0);
   addBox(m, -2.9, 8.54, 0, 0.85, 0.14, 0.38, 1);
+  validateMeshDocument(m);
+  return m;
+}
+
+/**
+ * Wooden Mojave Canyon T-Crossarm Utility Pole + Ceramic Insulators (from 458 & LaFerrari canyon clips).
+ */
+function buildUtilityPoleMesh() {
+  const m = makeEmptyMesh('CanyonUtilityPole', [
+    { name: 'CedarWood', color: '#584434', metallic: 0.04, roughness: 0.88 },
+    { name: 'Insulator', color: '#c4d4de', metallic: 0.25, roughness: 0.30 }
+  ]);
+  addBox(m, 0, 4.8, 0, 0.28, 10.2, 0.28, 0);
+  addBox(m, 0, 9.2, 0, 2.75, 0.18, 0.18, 0);
+  addBox(m, 0, 8.3, 0, 1.80, 0.14, 0.14, 0);
+  for (const ix of [-1.15, 0, 1.15]) addBox(m, ix, 9.38, 0, 0.12, 0.22, 0.12, 1);
+  validateMeshDocument(m);
+  return m;
+}
+
+/**
+ * Sweeps sagging dark overhead power cables between Mojave Canyon utility poles.
+ */
+function buildPowerLinesMesh(spline, cfg, poleCount) {
+  const m = makeEmptyMesh('CanyonPowerLines', [
+    { name: 'CableBlack', color: '#14171c', metallic: 0.15, roughness: 0.5 }
+  ]);
+  const off = cfg.roadHalfWidth + 2.45;
+  const side = -1;
+  const wireOffsets = [-1.15, 1.15];
+  for (const wOff of wireOffsets) {
+    for (let i = 0; i < poleCount; i++) {
+      const s0 = (i / poleCount) * spline.totalLen;
+      const s1 = ((i + 1) / poleCount) * spline.totalLen;
+      const segs = 5;
+      for (let k = 0; k < segs; k++) {
+        const f0 = k / segs, f1 = (k + 1) / segs;
+        const p0 = spline.sampleAtS(s0 + (s1 - s0) * f0);
+        const p1 = spline.sampleAtS(s0 + (s1 - s0) * f1);
+        const sag0 = Math.sin(f0 * Math.PI) * 0.72;
+        const sag1 = Math.sin(f1 * Math.PI) * 0.72;
+        const lat = side * off + wOff;
+        const x0 = p0.pos[0] + p0.right[0] * lat, y0 = p0.pos[1] + 9.42 - sag0, z0 = p0.pos[2] + p0.right[2] * lat;
+        const x1 = p1.pos[0] + p1.right[0] * lat, y1 = p1.pos[1] + 9.42 - sag1, z1 = p1.pos[2] + p1.right[2] * lat;
+        const b = m.vertices.length;
+        const w = 0.045;
+        m.vertices.push(
+          [x0, y0 - w, z0], [x0, y0 + w, z0],
+          [x1, y1 + w, z1], [x1, y1 - w, z1]
+        );
+        m.faces.push({ v: [b, b + 1, b + 2, b + 3], m: 0 });
+        m.faces.push({ v: [b + 3, b + 2, b + 1, b], m: 0 });
+      }
+    }
+  }
   validateMeshDocument(m);
   return m;
 }
@@ -450,9 +554,6 @@ function buildReflectorPostMesh() {
   return m;
 }
 
-/**
- * Uses Moonstone's Pull Copy (duplicateNode) command for parametric track furniture.
- */
 export function applyPullCopyTrackFurniture(graph, spline, cfg) {
   let created = 0;
   const off = cfg.roadHalfWidth + 1.55;
@@ -495,9 +596,6 @@ export function applyPullCopyTrackFurniture(graph, spline, cfg) {
   return created;
 }
 
-/**
- * Builds the complete selected track world (Norikura Alpine, Redwood Rain Canyon, or Tokyo Wangan).
- */
 export function buildTrackWorld(scene, trackId = 'norikura', compact = false) {
   const cfg = TRACK_CONFIGS[trackId] || TRACK_CONFIGS.norikura;
   const spline = buildTrackSpline(cfg.controlPts, 360);
@@ -506,7 +604,6 @@ export function buildTrackWorld(scene, trackId = 'norikura', compact = false) {
     scene.nodes.push({ id, name: id, meshId, visible: true, parentId: null, transform: { position, rotation, scale } });
   };
 
-  // 1. Deep-Carved Eroded Terrain (carved -2.6m deep across roadHalfWidth + 7.5m = ZERO grass on road!)
   const field = createErosionField({ half: 430, seed: cfg.seed, amplitude: cfg.terrainAmp, size: 129, iterations: 22 });
   const corridorClear = cfg.roadHalfWidth + 7.5;
   const heightFn = (x, z) => {
@@ -517,7 +614,6 @@ export function buildTrackWorld(scene, trackId = 'norikura', compact = false) {
     const rimLift = Math.max(0, (r - 245) / 145) ** 1.55 * cfg.rimLift;
     const valleyDrop = Math.max(0, (120 - r) / 120) * -10;
     const naturalY = field.heightAt(x, z) * 0.85 + rimLift + valleyDrop + 5.0;
-    // Stay strictly 2.6m below roadbed across the entire road + shoulder + embankment width
     if (roadDist <= corridorClear) return roadY - 2.6;
     const blend = Math.max(0, Math.min(1, (roadDist - corridorClear) / 26.0));
     const smooth = blend * blend * (3 - 2 * blend);
@@ -528,7 +624,6 @@ export function buildTrackWorld(scene, trackId = 'norikura', compact = false) {
   put('land', terrain.mesh);
   add('alpine-terrain', 'land', [0, 0, 0]);
 
-  // 2. Clean Swept Highway Asphalt + Engineered Shoulder Aprons + 3D Markings + Barriers
   const roadMesh = buildRoadAsphaltMesh(spline, cfg.roadHalfWidth);
   put('road', roadMesh);
   put('road-wet', roadMesh);
@@ -544,14 +639,12 @@ export function buildTrackWorld(scene, trackId = 'norikura', compact = false) {
   put('guardrail', buildBarrierMesh(spline, cfg));
   add('alpine-guardrail', 'guardrail', [0, 0, 0]);
 
-  // 3. Overhead Highway Gantries
   put('gantry', buildGantryMesh(cfg.roadHalfWidth));
   for (let gi = 0; gi < cfg.gantryCount; gi++) {
     const sp = spline.sampleAtS((gi / cfg.gantryCount) * spline.totalLen + 8);
     add(`gantry-${gi}`, 'gantry', [sp.pos[0], sp.pos[1], sp.pos[2]], nativeQuaternionFromEuler(0, sp.yaw, 0));
   }
 
-  // 4. Expressway Overhead Streetlights (Tokyo Wangan) + dynamic light positions
   const streetLightPositions = [];
   if (cfg.hasLightPoles) {
     put('lightpole', buildLightPoleMesh());
@@ -572,7 +665,21 @@ export function buildTrackWorld(scene, trackId = 'norikura', compact = false) {
     }
   }
 
-  // 5. Hairpin Chevron Signs on outer curves
+  // Mojave Canyon Wooden Utility Poles + Overhead Power Lines
+  if (cfg.hasUtilityPoles) {
+    const poleCount = compact ? 22 : 34;
+    const poleOff = -(cfg.roadHalfWidth + 2.45);
+    put('upole', buildUtilityPoleMesh());
+    for (let i = 0; i < poleCount; i++) {
+      const sp = spline.sampleAtS((i / poleCount) * spline.totalLen);
+      add(`upole-${i}`, 'upole',
+        [sp.pos[0] + sp.right[0] * poleOff, sp.pos[1] - 0.5, sp.pos[2] + sp.right[2] * poleOff],
+        nativeQuaternionFromEuler(0, sp.yaw, 0));
+    }
+    put('powerlines', buildPowerLinesMesh(spline, cfg, poleCount));
+    add('canyon-powerlines', 'powerlines', [0, 0, 0]);
+  }
+
   put('chevron', buildChevronMesh());
   let chevronCount = 0;
   for (let i = 0; i < spline.samples.length; i += 8) {
@@ -593,7 +700,6 @@ export function buildTrackWorld(scene, trackId = 'norikura', compact = false) {
     }
   }
 
-  // 6. Seed Reflector Post for Moonstone Pull Copy
   put('reflector', buildReflectorPostMesh());
   const sp0 = spline.sampleAtS(16);
   add(
@@ -603,7 +709,6 @@ export function buildTrackWorld(scene, trackId = 'norikura', compact = false) {
     nativeQuaternionFromEuler(0, sp0.yaw, 0)
   );
 
-  // 7. Wind-Animated Conifers / Towering Redwoods (strictly outside road + embankment clearance!)
   const foliageIds = [];
   for (let v = 0; v < 3; v++) {
     const id = `pine-${v}`;

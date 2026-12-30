@@ -1,4 +1,4 @@
-const CACHE = 'moonskai-racer-v2-0';
+const CACHE = 'moonskai-racer-v2-2';
 const ASSETS = [
   './',
   './index.html',
