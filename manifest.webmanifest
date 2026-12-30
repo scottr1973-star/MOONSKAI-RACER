@@ -1,0 +1,16 @@
+{
+  "name": "Moonskai Apex: Alpine Pass",
+  "short_name": "Moonskai Apex",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#060b14",
+  "theme_color": "#071224",
+  "icons": [
+    {
+      "src": "./assets/moonskai_logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}
