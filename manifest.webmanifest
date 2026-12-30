@@ -1,6 +1,7 @@
 {
-  "name": "Moonskai Apex: Alpine Pass",
-  "short_name": "Moonskai Apex",
+  "name": "MOONSKAI RACER",
+  "short_name": "Moonskai Racer",
+  "description": "Photorealistic alpine highway racing built 100% on the native Moonstone WebGL2 engine — zero Three.js.",
   "start_url": "./index.html",
   "display": "fullscreen",
   "orientation": "landscape",
@@ -10,7 +11,8 @@
     {
       "src": "./assets/moonskai_logo.jpg",
       "sizes": "512x512",
-      "type": "image/jpeg"
+      "type": "image/jpeg",
+      "purpose": "any maskable"
     }
   ]
 }

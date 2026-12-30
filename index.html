@@ -4,20 +4,27 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#071224" />
-  <title>MOONSKAI APEX: Alpine Pass — Moonstone Native WebGL2</title>
+  <title>MOONSKAI RACER — Moonstone Native WebGL2</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <style>
     :root {
       --cyan: #3ae8ff;
       --blue: #0e58e8;
-      --glass: rgba(8, 14, 26, 0.72);
+      --glass: rgba(8, 14, 26, 0.74);
       --border: rgba(88, 198, 255, 0.34);
     }
-    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
       background: #060b14; color: #eef6ff;
       font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      touch-action: none;
     }
     #viewport { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 
@@ -33,13 +40,16 @@
       padding: 8px 12px; pointer-events: auto;
     }
     .brand-row { display: flex; align-items: center; gap: 9px; }
-    .brand-row img { width: 32px; height: 32px; border-radius: 6px; object-fit: cover; border: 1px solid var(--border); }
+    .brand-row img {
+      width: 32px; height: 32px; border-radius: 6px; object-fit: cover;
+      border: 1px solid var(--border); pointer-events: none; -webkit-user-drag: none;
+    }
     .brand-title { font-weight: 900; font-size: 13px; letter-spacing: 1.4px; color: #fff; }
     .brand-sub { font-size: 10px; color: var(--cyan); letter-spacing: 1px; font-weight: 700; }
     .lap-row { display: flex; gap: 12px; margin-top: 5px; font-size: 12px; font-weight: 700; color: #cfe2ff; }
     .lap-row span b { color: #fff; }
 
-    .controls-cluster { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; max-width: 440px; }
+    .controls-cluster { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; max-width: 560px; }
     .hud-btn {
       background: var(--glass); color: #eaf4ff; border: 1px solid var(--border);
       border-radius: 8px; padding: 6px 10px; font-size: 11px; font-weight: 800;
@@ -47,21 +57,23 @@
       transition: background 0.15s, border-color 0.15s;
     }
     .hud-btn:hover, .hud-btn:active { background: rgba(14, 88, 232, 0.55); border-color: var(--cyan); }
+    .hud-btn.highlight { border-color: var(--cyan); color: #7ef2ff; }
 
     /* Center Action Banner */
     #hud-banner {
       position: fixed; top: 82px; left: 50%; transform: translateX(-50%) scale(0.92);
-      font-size: 18px; font-weight: 900; letter-spacing: 2px; text-shadow: 0 2px 14px rgba(0,0,0,0.85);
+      font-size: 17px; font-weight: 900; letter-spacing: 2px; text-shadow: 0 2px 14px rgba(0,0,0,0.85);
       opacity: 0; transition: opacity 0.2s, transform 0.2s; pointer-events: none; z-index: 12;
-      background: rgba(6, 12, 24, 0.65); padding: 6px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(6, 12, 24, 0.7); padding: 6px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.18);
     }
     #hud-banner.show { opacity: 1; transform: translateX(-50%) scale(1); }
 
     /* Bottom-Right Digital Tachometer */
     .tach {
       position: fixed; right: 14px; bottom: 14px; z-index: 10;
-      min-width: 196px; padding: 10px 14px;
+      min-width: 196px; padding: 10px 14px; transition: bottom 0.2s;
     }
+    body.controls-visible .tach { bottom: 222px; }
     .speed-line { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
     #hud-speed { font-size: 40px; font-weight: 900; line-height: 1; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
     .speed-unit { font-size: 11px; font-weight: 800; color: #9db8dc; letter-spacing: 1.2px; }
@@ -83,26 +95,77 @@
       pointer-events: none;
     }
 
-    /* Mobile Touch Controls */
-    .touch-pad {
-      position: fixed; bottom: 38px; left: 14px; right: 14px;
+    /* Apex-Style On-Screen Steering Wheel + Pedals Overlay (toggleable via CTRL button) */
+    #driving-controls {
+      position: fixed; left: 18px; right: 18px; bottom: 42px;
       display: none; justify-content: space-between; align-items: flex-end;
-      pointer-events: none; z-index: 11;
+      pointer-events: none; z-index: 14;
     }
-    @media (pointer: coarse), (max-width: 900px) {
-      .touch-pad { display: flex; }
-      .tach { bottom: 112px; right: 12px; min-width: 162px; padding: 7px 10px; }
+    body.controls-visible #driving-controls { display: flex; }
+
+    .wheel-dock {
+      position: relative; width: 156px; height: 156px;
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: auto; touch-action: none;
+    }
+    .wheel-ring {
+      width: 148px; height: 148px; border-radius: 50%;
+      position: relative; display: flex; align-items: center; justify-content: center;
+      cursor: grab; touch-action: none;
+      filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.7));
+      will-change: transform;
+    }
+    .wheel-ring:active { cursor: grabbing; }
+    .wheel-ring svg { width: 100%; height: 100%; pointer-events: none; }
+    .wheel-badge {
+      position: absolute; top: -22px; left: 50%; transform: translateX(-50%);
+      font-size: 9px; font-weight: 800; letter-spacing: 1px; color: #8fe8ff;
+      background: rgba(6, 12, 24, 0.75); border: 1px solid var(--border);
+      padding: 2px 8px; border-radius: 999px; white-space: nowrap; pointer-events: none;
+    }
+
+    .pedal-bank {
+      display: flex; align-items: flex-end; gap: 10px;
+      pointer-events: auto; touch-action: none;
+    }
+    .pedal-col { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+    .pedal {
+      border-radius: 12px;
+      background: linear-gradient(180deg, rgba(16, 28, 48, 0.84), rgba(8, 14, 26, 0.9));
+      border: 1.5px solid var(--border);
+      color: #eef6ff; font-weight: 900; letter-spacing: 0.9px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      cursor: pointer; touch-action: none;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.55);
+      transition: transform 0.06s, border-color 0.1s, background 0.1s;
+    }
+    .pedal.gas { width: 68px; height: 112px; font-size: 13px; border-color: rgba(58, 232, 255, 0.6); }
+    .pedal.brake { width: 64px; height: 84px; font-size: 12px; border-color: rgba(255, 86, 86, 0.55); color: #ffb3b3; }
+    .pedal.drift { width: 64px; height: 52px; font-size: 11px; border-color: rgba(255, 196, 58, 0.55); color: #ffe294; }
+    .pedal.nitro { width: 64px; height: 52px; font-size: 11px; border-color: rgba(68, 224, 255, 0.8); color: #7ef2ff; }
+    .pedal.active {
+      transform: scale(0.95);
+      background: linear-gradient(180deg, rgba(18, 96, 238, 0.9), rgba(10, 44, 128, 0.95));
+      border-color: #6ef2ff; color: #fff;
+    }
+    .pedal.brake.active {
+      background: linear-gradient(180deg, rgba(215, 38, 48, 0.9), rgba(128, 16, 24, 0.95));
+      border-color: #ff7a7a;
+    }
+    .pedal-grip {
+      width: 60%; height: 3px; border-radius: 2px;
+      background: rgba(255,255,255,0.22); margin-top: 6px; pointer-events: none;
+    }
+
+    @media (max-width: 900px) {
+      .tach { min-width: 158px; padding: 7px 10px; }
       #hud-speed { font-size: 30px; }
+      .wheel-dock { width: 136px; height: 136px; }
+      .wheel-ring { width: 130px; height: 130px; }
+      .pedal.gas { width: 60px; height: 96px; }
+      .pedal.brake { width: 56px; height: 74px; }
+      .pedal.drift, .pedal.nitro { width: 56px; height: 46px; }
     }
-    .tgroup { display: flex; gap: 8px; pointer-events: auto; }
-    .tbtn {
-      width: 58px; height: 58px; border-radius: 14px;
-      background: rgba(10, 20, 38, 0.72); border: 1.5px solid var(--border);
-      color: #fff; font-weight: 900; font-size: 12px; letter-spacing: 0.5px;
-      display: flex; align-items: center; justify-content: center; touch-action: none;
-    }
-    .tbtn.active { background: rgba(14, 88, 232, 0.85); border-color: var(--cyan); }
-    .tbtn.nitro { border-color: #4ee8ff; color: #5ef0ff; }
 
     /* Splash Overlay */
     #splash {
@@ -113,20 +176,36 @@
     }
     #splash.hidden { opacity: 0; pointer-events: none; }
     .splash-card {
-      max-width: 460px; width: 92%; padding: 26px 24px; text-align: center;
-      background: rgba(8, 15, 28, 0.88); border: 1.5px solid var(--border);
+      max-width: 480px; width: 92%; padding: 24px 22px; text-align: center;
+      background: rgba(8, 15, 28, 0.9); border: 1.5px solid var(--border);
       border-radius: 18px; box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65);
     }
-    .splash-logo { width: 88px; height: 88px; border-radius: 16px; border: 1.5px solid var(--cyan); margin-bottom: 12px; object-fit: cover; }
+    .splash-logo {
+      width: 84px; height: 84px; border-radius: 16px; border: 1.5px solid var(--cyan);
+      margin-bottom: 10px; object-fit: cover; pointer-events: none; -webkit-user-drag: none;
+    }
     .splash-card h1 { margin: 0; font-size: 26px; font-weight: 900; letter-spacing: 2px; }
     .splash-card .sub { color: var(--cyan); font-size: 12px; font-weight: 800; letter-spacing: 1.8px; margin-top: 4px; }
-    .splash-card p { font-size: 13px; line-height: 1.5; color: #c7d9f2; margin: 14px 0 18px; }
+    .splash-card p { font-size: 13px; line-height: 1.48; color: #c7d9f2; margin: 12px 0 14px; }
+
+    .ctrl-picker {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 14px;
+    }
+    .ctrl-opt {
+      background: rgba(14, 24, 44, 0.82); border: 1px solid var(--border);
+      color: #cfe4ff; border-radius: 9px; padding: 8px 6px;
+      font-size: 10px; font-weight: 800; letter-spacing: 0.6px; cursor: pointer;
+    }
+    .ctrl-opt.selected {
+      background: rgba(14, 88, 232, 0.65); border-color: var(--cyan); color: #fff;
+    }
+
     .start-btn {
       width: 100%; padding: 13px 20px; border: none; border-radius: 10px;
       background: linear-gradient(135deg, #0e58e8, #22c8ff); color: #fff;
       font-size: 15px; font-weight: 900; letter-spacing: 1.6px; cursor: pointer;
     }
-    .keys-hint { margin-top: 12px; font-size: 11px; color: #8da7cc; }
+    .keys-hint { margin-top: 11px; font-size: 11px; color: #8da7cc; }
   </style>
 </head>
 <body>
@@ -135,9 +214,9 @@
   <div class="hud-top">
     <div class="panel">
       <div class="brand-row">
-        <img src="./assets/moonskai_logo.jpg" alt="Moonskai Labs" />
+        <img src="./assets/moonskai_logo.jpg" alt="Moonskai Labs" draggable="false" />
         <div>
-          <div class="brand-title">MOONSKAI APEX • ML-01</div>
+          <div class="brand-title">MOONSKAI RACER • ML-01</div>
           <div class="brand-sub">NORIKURA ALPINE PASS</div>
         </div>
       </div>
@@ -149,6 +228,7 @@
     </div>
 
     <div class="controls-cluster">
+      <button class="hud-btn highlight" id="btn-ctrl">CTRL: WHEEL</button>
       <button class="hud-btn" id="btn-weather">ALPINE SUN</button>
       <button class="hud-btn" id="btn-cam">CAM: CHASE</button>
       <button class="hud-btn" id="btn-qual">QUAL: HIGH</button>
@@ -156,7 +236,7 @@
     </div>
   </div>
 
-  <div id="hud-banner">ML-01 ONLINE</div>
+  <div id="hud-banner">MOONSKAI RACER ONLINE</div>
 
   <div class="panel tach">
     <div class="speed-line">
@@ -170,27 +250,69 @@
 
   <div id="hud-stats">MOONSTONE NATIVE WebGL2 • INITIALIZING…</div>
 
-  <div class="touch-pad">
-    <div class="tgroup">
-      <button class="tbtn" data-key="left">◀</button>
-      <button class="tbtn" data-key="right">▶</button>
+  <!-- Apex-Style On-Screen Steering Wheel + Pedals (Hidden when CTRL: OFF) -->
+  <div id="driving-controls">
+    <div class="wheel-dock" id="wheel-dock">
+      <div class="wheel-ring" id="steering-wheel">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <defs>
+            <linearGradient id="rimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#2a3444" />
+              <stop offset="50%" stop-color="#111722" />
+              <stop offset="100%" stop-color="#253145" />
+            </linearGradient>
+            <linearGradient id="spokeGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#3c4b62" />
+              <stop offset="100%" stop-color="#151d2b" />
+            </linearGradient>
+          </defs>
+          <!-- Outer carbon motorsport rim -->
+          <circle cx="100" cy="100" r="84" fill="none" stroke="url(#rimGrad)" stroke-width="20" />
+          <circle cx="100" cy="100" r="93" fill="none" stroke="rgba(90,206,255,0.45)" stroke-width="2" />
+          <circle cx="100" cy="100" r="74" fill="none" stroke="rgba(14,88,232,0.5)" stroke-width="2" />
+          <!-- 12 o'clock sapphire-cyan centering stripe -->
+          <rect x="93" y="6" width="14" height="20" rx="3" fill="#3ae8ff" />
+          <!-- Sculpted side thumb grips -->
+          <path d="M 22 72 A 84 84 0 0 0 22 128" fill="none" stroke="#0e58e8" stroke-width="8" stroke-linecap="round" opacity="0.75" />
+          <path d="M 178 72 A 84 84 0 0 1 178 128" fill="none" stroke="#0e58e8" stroke-width="8" stroke-linecap="round" opacity="0.75" />
+          <!-- 3 racing spokes -->
+          <polygon points="24,92 80,90 80,110 24,108" fill="url(#spokeGrad)" />
+          <polygon points="176,92 120,90 120,110 176,108" fill="url(#spokeGrad)" />
+          <polygon points="88,120 112,120 107,178 93,178" fill="url(#spokeGrad)" />
+          <!-- Center Moonskai hub -->
+          <circle cx="100" cy="100" r="28" fill="#0b1322" stroke="#3ae8ff" stroke-width="2.5" />
+          <text x="100" y="98" text-anchor="middle" fill="#eef6ff" font-size="13" font-weight="900" letter-spacing="1.2">ML</text>
+          <text x="100" y="111" text-anchor="middle" fill="#3ae8ff" font-size="7.5" font-weight="800" letter-spacing="1.4">RACER</text>
+        </svg>
+      </div>
+      <div class="wheel-badge" id="wheel-badge">DRAG WHEEL</div>
     </div>
-    <div class="tgroup">
-      <button class="tbtn" data-key="down">BRK</button>
-      <button class="tbtn" data-key="drift">DRIFT</button>
-      <button class="tbtn nitro" data-key="nitro">NOS</button>
-      <button class="tbtn" data-key="up">GAS</button>
+
+    <div class="pedal-bank">
+      <div class="pedal-col">
+        <button class="pedal drift" data-key="drift" type="button">DRIFT</button>
+        <button class="pedal brake" data-key="down" type="button">BRK<span class="pedal-grip"></span></button>
+      </div>
+      <div class="pedal-col">
+        <button class="pedal nitro" data-key="nitro" type="button">NOS</button>
+        <button class="pedal gas" data-key="up" type="button">GAS<span class="pedal-grip"></span><span class="pedal-grip"></span></button>
+      </div>
     </div>
   </div>
 
   <div id="splash">
     <div class="splash-card">
-      <img class="splash-logo" src="./assets/moonskai_logo.jpg" alt="Moonskai Labs" />
-      <h1>MOONSKAI APEX</h1>
+      <img class="splash-logo" src="./assets/moonskai_logo.jpg" alt="Moonskai Labs" draggable="false" />
+      <h1>MOONSKAI RACER</h1>
       <div class="sub">ML-01 HYPERCAR • MOONSTONE NATIVE ENGINE</div>
       <p>Built 100% on the native Moonskai WebGL2 cinematic renderer—zero Three.js. Tear through Norikura Alpine Pass in the custom sapphire-blue Moonskai Labs ML-01.</p>
+      <div class="ctrl-picker" id="ctrl-picker">
+        <button class="ctrl-opt selected" data-ctrl="wheel" type="button">ON-SCREEN<br>WHEEL</button>
+        <button class="ctrl-opt" data-ctrl="tilt" type="button">TILT<br>STEERING</button>
+        <button class="ctrl-opt" data-ctrl="off" type="button">OFF (PC WHEEL<br>/ KEYS)</button>
+      </div>
       <button class="start-btn" id="btn-start">IGNITE ENGINE</button>
-      <div class="keys-hint">WASD / Arrows: Drive • Space: Drift • Shift: Nitro • C: Camera • M: Dry/Wet • R: Reset</div>
+      <div class="keys-hint">WASD / Arrows • Space: Drift • Shift: Nitro • Gamepad / USB Wheel Supported • C: Cam • M: Dry/Wet</div>
     </div>
   </div>
 

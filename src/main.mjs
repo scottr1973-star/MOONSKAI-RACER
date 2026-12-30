@@ -1,4 +1,4 @@
-// Moonskai Apex: Alpine Pass — Pure Moonstone Native WebGL2 Racing Engine (ZERO Three.js)
+// MOONSKAI RACER — Pure Moonstone Native WebGL2 Racing Engine (ZERO Three.js)
 import {
   createCinematicRenderer,
   captureTerrainProbe
@@ -40,6 +40,10 @@ const btnWeather = document.getElementById('btn-weather');
 const btnCam = document.getElementById('btn-cam');
 const btnQual = document.getElementById('btn-qual');
 const btnSfx = document.getElementById('btn-sfx');
+const btnCtrl = document.getElementById('btn-ctrl');
+const elWheel = document.getElementById('steering-wheel');
+const elWheelBadge = document.getElementById('wheel-badge');
+const ctrlPickerBtns = Array.from(document.querySelectorAll('#ctrl-picker .ctrl-opt'));
 
 const audio = createRacingAudio();
 
@@ -223,8 +227,141 @@ async function boot() {
 
   if (playing) elSplash.classList.add('hidden');
 
-  // Input Handling (Keyboard + Mobile Touch)
+  // Input Handling: Keyboard + Apex-Style On-Screen Steering Wheel + Tilt Gyro + Hardware Wheel/Gamepad
   const keys = { up: false, down: false, left: false, right: false, drift: false, nitro: false };
+  const isTouchDevice = window.matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window && window.innerWidth < 1024);
+  let controlMode = localStorage.getItem('moonskai_racer_ctrl_mode') || (isTouchDevice ? 'wheel' : 'off');
+  if (!['wheel', 'tilt', 'off'].includes(controlMode)) controlMode = isTouchDevice ? 'wheel' : 'off';
+
+  let wheelSteer = 0;        // Analog [-1 (right), +1 (left)] from on-screen wheel
+  let wheelDragging = false;
+  let wheelPointerId = null;
+  let wheelStartAngle = 0;
+  let wheelStartSteer = 0;
+
+  let tiltSteer = 0;         // Analog [-1, +1] from DeviceOrientation gyroscope
+  let tiltZero = null;
+  let tiltListenerBound = false;
+
+  let prevThrottle = 0;
+  let camYawSmooth = car.yaw;
+  let lastGamepadCamBtn = false;
+
+  function updateControlModeUI() {
+    document.body.classList.toggle('controls-visible', controlMode !== 'off');
+    const labels = { wheel: 'CTRL: WHEEL', tilt: 'CTRL: TILT', off: 'CTRL: OFF' };
+    btnCtrl.textContent = labels[controlMode];
+    btnCtrl.classList.toggle('highlight', controlMode !== 'off');
+    if (elWheelBadge) elWheelBadge.textContent = controlMode === 'tilt' ? 'TILT STEER' : 'DRAG WHEEL';
+    for (const b of ctrlPickerBtns) b.classList.toggle('selected', b.dataset.ctrl === controlMode);
+  }
+
+  function onDeviceOrientation(e) {
+    if (controlMode !== 'tilt') return;
+    const isLandscape = window.innerWidth > window.innerHeight;
+    // In landscape, beta tilts left/right; in portrait, gamma tilts left/right
+    let raw = isLandscape ? (e.beta ?? 0) : (e.gamma ?? 0);
+    if (window.screen?.orientation?.angle === 270) raw = -raw;
+    if (tiltZero === null) tiltZero = raw;
+    const delta = raw - tiltZero;
+    const deadzone = 3.5;
+    const maxAngle = 28;
+    if (Math.abs(delta) < deadzone) {
+      tiltSteer = 0;
+    } else {
+      const mag = Math.min(1, (Math.abs(delta) - deadzone) / (maxAngle - deadzone));
+      // Positive steerIn turns left (+yaw)
+      tiltSteer = -Math.sign(delta) * mag;
+    }
+  }
+
+  async function enableTiltIfNeeded() {
+    tiltZero = null;
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      try {
+        const perm = await DeviceOrientationEvent.requestPermission();
+        if (perm !== 'granted') {
+          showBanner('TILT PERMISSION DENIED — USING WHEEL', '#ffb454');
+          controlMode = 'wheel';
+          updateControlModeUI();
+          return;
+        }
+      } catch {
+        showBanner('TILT UNAVAILABLE — USING WHEEL', '#ffb454');
+        controlMode = 'wheel';
+        updateControlModeUI();
+        return;
+      }
+    }
+    if (!tiltListenerBound) {
+      window.addEventListener('deviceorientation', onDeviceOrientation);
+      tiltListenerBound = true;
+    }
+  }
+
+  function setControlMode(mode, silent = false) {
+    if (!['wheel', 'tilt', 'off'].includes(mode)) return;
+    controlMode = mode;
+    wheelSteer = 0;
+    tiltSteer = 0;
+    localStorage.setItem('moonskai_racer_ctrl_mode', mode);
+    updateControlModeUI();
+    if (mode === 'tilt') enableTiltIfNeeded();
+    if (!silent) {
+      const msg = mode === 'wheel'
+        ? 'ON-SCREEN STEERING WHEEL ACTIVE'
+        : mode === 'tilt'
+          ? 'TILT STEERING ACTIVE • HOLD DEVICE LEVEL'
+          : 'ON-SCREEN CONTROLS OFF • PC WHEEL / GAMEPAD / KEYS';
+      showBanner(msg, mode === 'off' ? '#9be8ff' : '#4ee8ff');
+    }
+  }
+
+  updateControlModeUI();
+  for (const b of ctrlPickerBtns) {
+    b.onclick = () => setControlMode(b.dataset.ctrl, true);
+  }
+  btnCtrl.onclick = () => {
+    const next = controlMode === 'wheel' ? 'tilt' : controlMode === 'tilt' ? 'off' : 'wheel';
+    setControlMode(next);
+  };
+
+  // Interactive Apex-Style Steering Wheel Drag
+  function pointerAngleOnWheel(e) {
+    const r = elWheel.getBoundingClientRect();
+    const cx = r.left + r.width * 0.5;
+    const cy = r.top + r.height * 0.5;
+    return Math.atan2(e.clientY - cy, e.clientX - cx);
+  }
+  elWheel.addEventListener('pointerdown', e => {
+    if (controlMode !== 'wheel') return;
+    e.preventDefault();
+    audio.start();
+    wheelDragging = true;
+    wheelPointerId = e.pointerId;
+    elWheel.setPointerCapture(e.pointerId);
+    wheelStartAngle = pointerAngleOnWheel(e);
+    wheelStartSteer = wheelSteer;
+  });
+  elWheel.addEventListener('pointermove', e => {
+    if (!wheelDragging || e.pointerId !== wheelPointerId) return;
+    e.preventDefault();
+    let da = pointerAngleOnWheel(e) - wheelStartAngle;
+    while (da > Math.PI) da -= Math.PI * 2;
+    while (da < -Math.PI) da += Math.PI * 2;
+    // Clockwise (+da) steers right (negative steerIn); counter-clockwise (-da) steers left (positive steerIn)
+    const maxRad = (125 * Math.PI) / 180;
+    wheelSteer = Math.max(-1, Math.min(1, wheelStartSteer - da / maxRad));
+  });
+  const releaseWheel = e => {
+    if (wheelPointerId !== null && e.pointerId !== wheelPointerId) return;
+    wheelDragging = false;
+    wheelPointerId = null;
+  };
+  elWheel.addEventListener('pointerup', releaseWheel);
+  elWheel.addEventListener('pointercancel', releaseWheel);
+
+  // Keyboard bindings
   const keyMap = {
     KeyW: 'up', ArrowUp: 'up',
     KeyS: 'down', ArrowDown: 'down',
@@ -243,14 +380,40 @@ async function boot() {
     if (keyMap[e.code]) keys[keyMap[e.code]] = false;
   });
 
-  // Bind touch buttons
+  // Bind right-side pedal touch buttons (prevent long-press copy/context menu)
   for (const btn of document.querySelectorAll('[data-key]')) {
     const k = btn.dataset.key;
     const set = v => e => { e.preventDefault(); keys[k] = v; btn.classList.toggle('active', v); audio.start(); };
+    btn.addEventListener('contextmenu', e => e.preventDefault());
     btn.addEventListener('pointerdown', set(true));
     btn.addEventListener('pointerup', set(false));
     btn.addEventListener('pointerleave', set(false));
     btn.addEventListener('pointercancel', set(false));
+  }
+
+  // Native PC Steering Wheel / Gamepad Notification
+  window.addEventListener('gamepadconnected', e => {
+    showBanner(`WHEEL / GAMEPAD CONNECTED`, '#5effb0');
+    if (controlMode === 'wheel' && !isTouchDevice) setControlMode('off', true);
+  });
+
+  function pollHardwareWheelAndGamepad() {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    for (const gp of pads) {
+      if (!gp || !gp.connected) continue;
+      const rawSteer = gp.axes[0] ?? 0;
+      const steer = Math.abs(rawSteer) < 0.04 ? 0 : -Math.max(-1, Math.min(1, rawSteer));
+      // Standard Gamepad triggers (buttons[7]=RT gas, buttons[6]=LT brake) or wheel pedal axes
+      const gas = Math.max(gp.buttons[7]?.value ?? 0, gp.buttons[0]?.pressed ? 1 : 0);
+      const brk = Math.max(gp.buttons[6]?.value ?? 0, gp.buttons[1]?.pressed ? 1 : 0);
+      const drift = Boolean(gp.buttons[2]?.pressed || gp.buttons[4]?.pressed);
+      const nitro = Boolean(gp.buttons[5]?.pressed || gp.buttons[0]?.pressed && gas > 0.5 && gp.buttons[7]?.value > 0.5);
+      const camBtn = Boolean(gp.buttons[3]?.pressed);
+      if (camBtn && !lastGamepadCamBtn) cycleCamera();
+      lastGamepadCamBtn = camBtn;
+      return { steer, gas, brk, drift, nitro };
+    }
+    return null;
   }
 
   function resetCarOnTrack() {
@@ -282,7 +445,7 @@ async function boot() {
     playing = true;
     elSplash.classList.add('hidden');
     audio.start();
-    showBanner('ML-01 ONLINE • FULL THROTTLE', '#4ee8ff');
+    showBanner('MOONSKAI RACER • FULL THROTTLE', '#4ee8ff');
   };
   btnWeather.onclick = toggleWeather;
   btnCam.onclick = cycleCamera;
@@ -297,10 +460,36 @@ async function boot() {
   };
 
   function stepPhysics(dt) {
-    const throttle = keys.up ? 1 : 0;
-    const brake = keys.down ? 1 : 0;
-    const steerIn = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
-    const nitroOn = keys.nitro && car.nitro > 0.04 && throttle > 0;
+    // Smooth self-centering spring for the on-screen steering wheel when released
+    if (!wheelDragging && Math.abs(wheelSteer) > 0.001) {
+      wheelSteer *= Math.exp(-9.5 * dt);
+      if (Math.abs(wheelSteer) < 0.005) wheelSteer = 0;
+    }
+
+    const gp = pollHardwareWheelAndGamepad();
+    const keySteer = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
+    let steerIn = keySteer;
+    if (controlMode === 'wheel' && Math.abs(wheelSteer) > 0.01) steerIn = wheelSteer;
+    else if (controlMode === 'tilt' && Math.abs(tiltSteer) > 0.01) steerIn = tiltSteer;
+    if (gp && Math.abs(gp.steer) > 0.01) steerIn = gp.steer;
+    steerIn = Math.max(-1, Math.min(1, steerIn));
+
+    // Rotate on-screen steering wheel visual to mirror live steering input (±125 deg)
+    if (elWheel && controlMode !== 'off') {
+      elWheel.style.transform = `rotate(${(-steerIn * 125).toFixed(1)}deg)`;
+    }
+
+    const throttle = Math.max(keys.up ? 1 : 0, gp ? gp.gas : 0);
+    const brake = Math.max(keys.down ? 1 : 0, gp ? gp.brk : 0);
+    const driftKey = keys.drift || (gp ? gp.drift : false);
+    const nitroOn = (keys.nitro || (gp ? gp.nitro : false)) && car.nitro > 0.04 && throttle > 0;
+
+    // High-RPM lift-off exhaust backfire pop (inspired by R34 & supercar canyon reels)
+    if (prevThrottle > 0.5 && throttle < 0.1 && car.speed > 38) {
+      car.flameTimer = Math.max(car.flameTimer, 0.22);
+      audio.popExhaust();
+    }
+    prevThrottle = throttle;
 
     // Acceleration, aerodynamic drag, braking & nitro surge
     const topSpeed = nitroOn ? 89 : 71; // up to ~320 km/h with nitro!
@@ -331,7 +520,7 @@ async function boot() {
     const targetSteer = steerIn * 0.42;
     car.steerAngle += (targetSteer - car.steerAngle) * Math.min(1, dt * 11);
 
-    const driftActive = (keys.drift || (Math.abs(steerIn) > 0.5 && car.speed > 36 && wetMode)) && car.speed > 18;
+    const driftActive = (driftKey || (Math.abs(steerIn) > 0.5 && car.speed > 36 && wetMode)) && car.speed > 18;
     const turnRate = steerIn * (driftActive ? 2.15 : 1.55) * speedFactor * highSpeedDamp * (car.speed >= 0 ? 1 : -1);
     car.yaw += turnRate * dt;
 
@@ -478,7 +667,11 @@ async function boot() {
   }
 
   function renderFrame() {
-    const yawCam = car.yaw + car.driftAngle * 0.45;
+    let dyaw = (car.yaw - car.driftAngle * 0.35) - camYawSmooth;
+    while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+    while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+    camYawSmooth += dyaw * 0.18;
+    const yawCam = camMode === 'hood' ? car.yaw : camYawSmooth;
     const fx = -Math.sin(yawCam), fz = -Math.cos(yawCam);
     const speedRatio = Math.min(1, Math.abs(car.speed) / 80);
 
@@ -521,6 +714,7 @@ async function boot() {
       width: window.innerWidth,
       height: window.innerHeight,
       quality,
+      controlMode,
       finish: true,
       realm,
       resolutionScale: Math.min(1, (quality === 2 ? 1440 : quality === 1 ? 960 : 640) / Math.max(1, window.innerWidth)),
@@ -543,10 +737,11 @@ async function boot() {
   }
 
   // QA Automation Hook for Headless Chromium Visual Verification
-  window.moonskaiApexQA = {
+  window.moonskaiRacerQA = window.moonskaiApexQA = {
     setWeather(wet) { if (wetMode !== !!wet) toggleWeather(); renderFrame(); },
     setCamera(mode) { camMode = mode; btnCam.textContent = 'CAM: ' + mode.toUpperCase(); renderFrame(); },
     setQuality(q) { quality = q; renderFrame(); },
+    setControlMode(m) { setControlMode(m, true); renderFrame(); },
     driveDemo(speedMps = 58, nitro = true) {
       playing = true;
       elSplash.classList.add('hidden');
@@ -562,6 +757,7 @@ async function boot() {
       wetMode,
       camMode,
       quality,
+      controlMode,
       speedKmh: Math.round(car.speed * 3.6),
       triangles: lastRenderMetrics.triangles,
       trees: world.treeCount,
@@ -611,6 +807,6 @@ async function boot() {
 }
 
 boot().catch(err => {
-  console.error('Moonskai Apex boot error:', err);
+  console.error('Moonskai Racer boot error:', err);
   elStats.textContent = 'BOOT ERROR: ' + err.message;
 });
