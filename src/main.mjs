@@ -35,6 +35,8 @@ const elLap = document.getElementById('hud-lap');
 const elPos = document.getElementById('hud-pos');
 const elTime = document.getElementById('hud-time');
 const elBanner = document.getElementById('hud-banner');
+const elImpactLeft = document.getElementById('impact-left');
+const elImpactRight = document.getElementById('impact-right');
 const elStats = document.getElementById('hud-stats');
 const elTrackName = document.getElementById('hud-track-name');
 const elSplash = document.getElementById('splash');
@@ -115,7 +117,9 @@ async function boot() {
   let renderer = null;
   let world = null;
   let spline = null;
-  let pullCopyCount = 0;
+  let pullCopyStats = { attempts: 0, duplicates: 0, fallbacks: 0, total: 0 };
+  let impactLeftTimer = 0;
+  let impactRightTimer = 0;
   let surfacePresets = {};
   let rivals = [];
   let smokePool = [];
@@ -263,7 +267,7 @@ async function boot() {
     }
 
     graph = createNativeSceneGraph(scene);
-    pullCopyCount = applyPullCopyTrackFurniture(graph, spline, cfg);
+    pullCopyStats = applyPullCopyTrackFurniture(graph, spline, cfg);
 
     graph.apply([
       { type: 'updateNode', id: 'alpine-road',     patch: { visible: !wetMode } },
@@ -516,6 +520,19 @@ async function boot() {
     btn.addEventListener('pointerleave', set(false));
     btn.addEventListener('pointercancel', set(false));
   }
+
+  
+  // Chapter 14 Input Recovery: never leave throttle/steer stuck on tab switch or orientation change
+  function clearAllActiveInputs() {
+    for (const k of Object.keys(keys)) keys[k] = false;
+    wheelDragging = false;
+    wheelPointerId = null;
+    wheelSteer = 0;
+    tiltTarget = 0;
+    for (const b of document.querySelectorAll('[data-key]')) b.classList.remove('active');
+  }
+  window.addEventListener('blur', clearAllActiveInputs);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clearAllActiveInputs(); });
 
   window.addEventListener('gamepadconnected', () => {
     showBanner('HARDWARE WHEEL / GAMEPAD CONNECTED', '#5effb0');
@@ -892,13 +909,20 @@ async function boot() {
         inSlipstream = true;
       }
 
-      // Clean door-to-door bump physics (never ruins your run)
+      // Chapter 23 Directional door-to-door impact feedback + recovery guidance
       if (d < 2.85) {
         const nx = (car.x - rx) / (d || 1), nz = (car.z - rz) / (d || 1);
         car.x += nx * (2.90 - d);
         car.z += nz * (2.90 - d);
-        car.speed *= 0.90;
-        showBanner('DOOR TO DOOR!', '#ffbe2e');
+        car.speed *= 0.92;
+        const rightDot = (-fz) * (rx - car.x) + (fx) * (rz - car.z);
+        if (rightDot >= 0) {
+          impactRightTimer = 0.45;
+          showBanner('DOOR CONTACT RIGHT — STEER LEFT', '#ff9e38');
+        } else {
+          impactLeftTimer = 0.45;
+          showBanner('DOOR CONTACT LEFT — STEER RIGHT', '#ff9e38');
+        }
       }
     }
 
@@ -920,6 +944,11 @@ async function boot() {
     if (elPos) elPos.textContent = `POS ${car.position}/5`;
     elTime.textContent = fmtTime(car.lapTime);
     updateCockpitHUD(kmh, rpmNorm, nitroOn, driftActive);
+
+    if (impactLeftTimer > 0) impactLeftTimer = Math.max(0, impactLeftTimer - dt);
+    if (impactRightTimer > 0) impactRightTimer = Math.max(0, impactRightTimer - dt);
+    if (elImpactLeft) elImpactLeft.classList.toggle('hit', impactLeftTimer > 0.01);
+    if (elImpactRight) elImpactRight.classList.toggle('hit', impactRightTimer > 0.01);
 
     if (bannerTimer > 0) {
       bannerTimer -= dt;
@@ -1051,6 +1080,7 @@ async function boot() {
     setQuality(q) { quality = q; renderFrame(); },
     setControlMode(m) { setControlMode(m, true); renderFrame(); },
     setFxMode(m) { if (FX_ORDER.includes(m)) { fxMode = m; syncFxUI(); renderFrame(); } },
+    triggerImpactDemo(side = 'left') { if (side === 'right') { impactRightTimer = 0.6; if (elImpactRight) elImpactRight.classList.add('hit'); showBanner('DOOR CONTACT RIGHT — STEER LEFT', '#ff9e38'); } else { impactLeftTimer = 0.6; if (elImpactLeft) elImpactLeft.classList.add('hit'); showBanner('DOOR CONTACT LEFT — STEER RIGHT', '#ff9e38'); } },
     driveDemo(speedMps = 56, nitro = true, steerVal = 0, drift = false) {
       playing = true;
       elSplash.classList.add('hidden');
@@ -1078,7 +1108,8 @@ async function boot() {
       triangles: lastRenderMetrics.triangles || 0,
       trees: world.treeCount,
       chevrons: world.chevronCount,
-      pullCopyCount,
+      pullCopyCount: pullCopyStats.total,
+      pullCopyStats,
       multiplaneLayers: world.multiplaneLayers,
       webglError: canvas.getContext('webgl2')?.getError() ?? -1
     })
@@ -1090,7 +1121,9 @@ async function boot() {
     lastTs = ts;
     simTime += dt;
     if (playing) {
-      stepPhysics(dt);
+      const substeps = dt > 0.018 ? Math.min(3, Math.ceil(dt / 0.016)) : 1;
+      const subDt = dt / substeps;
+      for (let s = 0; s < substeps; s++) stepPhysics(subDt);
     } else {
       const sp = spline.sampleAtS(12);
       const laneOffset = world.cfg.roadHalfWidth * 0.40;

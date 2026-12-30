@@ -180,7 +180,8 @@ export function buildHeroCarMeshes(liveryColor = '#0d4be0') {
   const aero = makeMesh('ML01_AeroCarbon', [
     { name: 'ForgedCarbon', color: '#141820', metallic: 0.34, roughness: 0.26, smooth: false },
     { name: 'TintedGlass',  color: '#09121e', metallic: 0.62, roughness: 0.06, smooth: true },
-    { name: 'PlateTrim',    color: '#e8eef5', metallic: 0.12, roughness: 0.35, smooth: false }
+    { name: 'PlateTrim',    color: '#e8eef5', metallic: 0.12, roughness: 0.35, smooth: false },
+    { name: 'UnderShadow',  color: '#05070b', metallic: 0.0,  roughness: 0.99, smooth: false }
   ]);
   // Wrap-around fighter-jet teardrop canopy + glass engine cover
   const canopy = [
@@ -214,6 +215,8 @@ export function buildHeroCarMeshes(liveryColor = '#0d4be0') {
   // Rear mesh fascia + license plate backing
   addBox(aero, 0, 0.56, 2.38, 1.72, 0.27, 0.05, 0);
   addBox(aero, 0, 0.52, 2.41, 0.44, 0.13, 0.02, 2);
+  // Grounded contact shadow plate anchoring ML-01 cleanly onto the asphalt
+  addBox(aero, 0, 0.032, 0.02, 2.22, 0.014, 4.78, 3);
   validateMeshDocument(aero);
 
   // Active Forged-Carbon Rear GT Wing
@@ -303,7 +306,8 @@ export function buildRivalSupercarMesh(name, paintHex, style = 'italia') {
     { name: 'Head',     color: '#f2f9ff', emissive: '#dff2ff', metallic: 0.1, roughness: 0.10 },
     { name: 'Carbon',   color: '#141820', metallic: 0.36, roughness: 0.26, smooth: false },
     { name: 'Alloy',    color: '#b0bed0', metallic: 0.90, roughness: 0.18, smooth: true },
-    { name: 'Accent',   color: style === 'skyline' ? '#1264e8' : '#e6eef6', metallic: 0.35, roughness: 0.24, smooth: false }
+    { name: 'Accent',   color: style === 'skyline' ? '#1264e8' : '#e6eef6', metallic: 0.35, roughness: 0.24, smooth: false },
+    { name: 'UnderShadow', color: '#05070b', metallic: 0.0, roughness: 0.99, smooth: false }
   ]);
 
   const stations = style === 'skyline'
@@ -336,6 +340,7 @@ export function buildRivalSupercarMesh(name, paintHex, style = 'italia') {
   addBox(m, 0, 0.22, 2.20, 1.84, 0.18, 0.26, 5);
   for (const fx of [-0.68, -0.34, 0.34, 0.68]) addBox(m, fx, 0.18, 2.24, 0.04, 0.22, 0.30, 5);
   addBox(m, 0, 0.50, 2.24, 0.42, 0.12, 0.02, 7);
+  addBox(m, 0, 0.032, 0.02, 2.12, 0.014, 4.52, 8);
 
   if (style === 'sv' || style === 'gt3' || style === 'skyline') {
     const wingY = style === 'gt3' ? 1.24 : 1.18;

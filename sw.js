@@ -1,4 +1,4 @@
-const CACHE = 'moonskai-racer-v2-3';
+const CACHE = 'moonskai-racer-v2-4';
 const CORE = [
   './',
   './index.html',

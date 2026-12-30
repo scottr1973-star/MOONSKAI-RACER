@@ -114,25 +114,26 @@ export function buildForgedCarbonTexture() {
       const gy = (y >> 1) & 127;
       const gi = (gy * 128 + gx) * 4;
       const fVal = hf.values[gy * 128 + gx];
-      const weave = (((x >> 2) + (y >> 2)) & 1) ? 1.0 : 0.72;
-      const diag = (((x + y) >> 1) & 3) === 0 ? 1.12 : 0.94;
-      const shade = Math.max(12, Math.min(58, Math.round((22 + fVal * 70) * weave * diag)));
+      // Authentic 2x2 motorsport twill carbon weave (sleek dark graphite, zero blotchiness)
+      const twill = ((x + y) & 7) < 4 ? 1.0 : 0.78;
+      const micro = (((x >> 1) ^ (y >> 1)) & 1) ? 1.06 : 0.95;
+      const shade = Math.max(14, Math.min(34, Math.round((21 + fVal * 16) * twill * micro)));
       const idx = (y * W + x) * 4;
       pixels[idx] = shade;
-      pixels[idx + 1] = Math.round(shade * 1.08);
-      pixels[idx + 2] = Math.round(shade * 1.24);
+      pixels[idx + 1] = Math.round(shade * 1.06);
+      pixels[idx + 2] = Math.round(shade * 1.18);
       pixels[idx + 3] = 255;
 
-      const hVal = Math.max(0, Math.min(255, Math.round((0.5 + fVal * 6) * 255)));
+      const hVal = Math.max(0, Math.min(255, Math.round((0.5 + fVal * 2.5) * 255)));
       surf[idx] = hVal;
-      surf[idx + 1] = Math.round((weave > 0.8 ? 0.22 : 0.34) * 255);
-      surf[idx + 2] = 235;
+      surf[idx + 1] = Math.round((twill > 0.85 ? 0.18 : 0.28) * 255);
+      surf[idx + 2] = 240;
       surf[idx + 3] = 255;
 
-      pbr[idx] = nm.pixels[gi];
-      pbr[idx + 1] = nm.pixels[gi + 1];
-      pbr[idx + 2] = 92;
-      pbr[idx + 3] = 235;
+      pbr[idx] = Math.round(128 + (nm.pixels[gi] - 128) * 0.35);
+      pbr[idx + 1] = Math.round(128 + (nm.pixels[gi + 1] - 128) * 0.35);
+      pbr[idx + 2] = 74;
+      pbr[idx + 3] = 240;
     }
   }
 
@@ -143,7 +144,7 @@ export function buildForgedCarbonTexture() {
     surface: surf,
     pbr,
     mode: 'world',
-    tile: 2.8,
-    relief: 0.004
+    tile: 5.5,
+    relief: 0.002
   };
 }

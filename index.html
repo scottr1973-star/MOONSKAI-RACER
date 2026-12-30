@@ -195,6 +195,22 @@
       opacity: 0; transition: opacity 0.2s, transform 0.2s; pointer-events: none; z-index: 15;
       background: rgba(6, 12, 24, 0.74); padding: 6px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.18);
     }
+    
+    /* Chapter 23 Directional Impact Edge Indicators (instant left/right door-contact feedback) */
+    .impact-edge {
+      position: fixed; top: 0; bottom: 0; width: 120px; pointer-events: none; z-index: 16;
+      opacity: 0; transition: opacity 0.14s ease-out;
+    }
+    #impact-left {
+      left: 0;
+      background: linear-gradient(90deg, rgba(255, 62, 48, 0.56), rgba(255, 160, 48, 0.18) 45%, transparent);
+    }
+    #impact-right {
+      right: 0;
+      background: linear-gradient(270deg, rgba(255, 62, 48, 0.56), rgba(255, 160, 48, 0.18) 45%, transparent);
+    }
+    .impact-edge.hit { opacity: 1; }
+
     #hud-banner.show { opacity: 1; transform: translateX(-50%) scale(1); }
 
     /* Bottom-Right Digital Tachometer */
@@ -234,7 +250,7 @@
     body.cockpit-view #driving-controls .wheel-dock { opacity: 0.78; }
 
     .wheel-dock {
-      position: relative; width: 152px; height: 152px;
+      position: relative; width: 152px; height: 152px; opacity: 0.86;
       display: flex; align-items: center; justify-content: center;
       pointer-events: auto; touch-action: none;
     }
@@ -695,6 +711,8 @@
     </div>
   </div>
 
+  <div id="impact-left" class="impact-edge"></div>
+  <div id="impact-right" class="impact-edge"></div>
   <div id="hud-banner">MOONSKAI RACER ONLINE</div>
 
   <div class="panel tach">

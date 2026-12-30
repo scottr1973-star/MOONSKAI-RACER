@@ -306,9 +306,9 @@ function buildRoadApronAndMarkingsMesh(spline, cfg) {
   const m = makeEmptyMesh('RoadApronAndMarkings', [
     { name: 'ShoulderConcrete', color: isMojave ? '#6f6254' : '#454a52', metallic: 0.04, roughness: 0.86, smooth: true },
     { name: 'EmbankmentGravel', color: isMojave ? '#8a7054' : '#3b3c3a', metallic: 0.02, roughness: 0.94, smooth: true },
-    { name: 'YellowLine',       color: '#f2b824', metallic: 0.02, roughness: 0.42, smooth: false },
-    { name: 'WhiteLine',        color: '#ebeff5', metallic: 0.02, roughness: 0.42, smooth: false },
-    { name: 'KerbRed',          color: '#d92828', metallic: 0.04, roughness: 0.46, smooth: false }
+    { name: 'YellowLine',       color: '#f5be2e', emissive: '#4a3606', metallic: 0.02, roughness: 0.58, smooth: false },
+    { name: 'WhiteLine',        color: '#eff4fa', emissive: '#2c3440', metallic: 0.02, roughness: 0.58, smooth: false },
+    { name: 'KerbRed',          color: '#de2a2a', emissive: '#380a0a', metallic: 0.04, roughness: 0.56, smooth: false }
   ]);
   const N = spline.samples.length;
   const hw = cfg.roadHalfWidth;
@@ -555,10 +555,11 @@ function buildReflectorPostMesh() {
 }
 
 export function applyPullCopyTrackFurniture(graph, spline, cfg) {
-  let created = 0;
+  const stats = { attempts: 0, duplicates: 0, fallbacks: 0, total: 0 };
   const off = cfg.roadHalfWidth + 1.55;
   const count = 14;
   for (let i = 1; i < count; i++) {
+    stats.attempts++;
     const s = (i / count) * spline.totalLen;
     const sp = spline.sampleAtS(s);
     const side = i % 2 === 0 ? 1 : -1;
@@ -577,7 +578,8 @@ export function applyPullCopyTrackFurniture(graph, spline, cfg) {
           scale: [1, 1, 1]
         }
       }]);
-      created++;
+      stats.duplicates++;
+      stats.total++;
     } catch {
       graph.apply([{
         type: 'addNode',
@@ -590,10 +592,11 @@ export function applyPullCopyTrackFurniture(graph, spline, cfg) {
           transform: { position: [px, py, pz], rotation: nativeQuaternionFromEuler(0, sp.yaw, 0), scale: [1, 1, 1] }
         }
       }]);
-      created++;
+      stats.fallbacks++;
+      stats.total++;
     }
   }
-  return created;
+  return stats;
 }
 
 export function buildTrackWorld(scene, trackId = 'norikura', compact = false) {
