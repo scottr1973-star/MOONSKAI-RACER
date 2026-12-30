@@ -376,13 +376,13 @@ async function boot() {
     if (!isLandscape && angle === 180) raw = -raw;
     if (tiltZero === null) tiltZero = raw;
     const delta = raw - tiltZero;
-    const deadzone = 4.5;
-    const maxAngle = 26;
+    const deadzone = 7.0;
+    const maxAngle = 42.0;
     if (Math.abs(delta) < deadzone) {
       tiltTarget = 0;
     } else {
       const mag = Math.min(1, (Math.abs(delta) - deadzone) / (maxAngle - deadzone));
-      tiltTarget = -Math.sign(delta) * Math.pow(mag, 1.45);
+      tiltTarget = -Math.sign(delta) * Math.pow(mag, 1.85);
     }
   }
 
@@ -473,7 +473,7 @@ async function boot() {
     const dx = e.clientX - wheelStartX;
     const travelPx = Math.max(46, Math.min(72, elWheel.clientWidth * 0.52));
     const linear = Math.max(-1, Math.min(1, wheelStartSteer - dx / travelPx));
-    wheelSteer = applyResponseCurve(linear, 0.06, 1.35);
+    wheelSteer = applyResponseCurve(linear, 0.07, 1.65);
   });
   const releaseWheel = e => {
     if (wheelPointerId !== null && e.pointerId !== wheelPointerId) return;
@@ -685,7 +685,7 @@ async function boot() {
       wheelSteer *= Math.exp(-11.0 * dt);
       if (Math.abs(wheelSteer) < 0.004) wheelSteer = 0;
     }
-    tiltSteer += (tiltTarget - tiltSteer) * Math.min(1, dt * 10);
+    tiltSteer += (tiltTarget - tiltSteer) * Math.min(1, dt * 6.8);
 
     const gp = pollHardwareWheelAndGamepad();
     const keySteer = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
@@ -695,7 +695,7 @@ async function boot() {
     if (gp && Math.abs(gp.steer) > 0.01) rawSteerIn = gp.steer;
     rawSteerIn = Math.max(-1, Math.min(1, rawSteerIn));
 
-    const steerLerp = Math.abs(rawSteerIn) > Math.abs(car.steerSmoothed) ? 11.5 : 14.0;
+    const steerLerp = Math.abs(rawSteerIn) > Math.abs(car.steerSmoothed) ? 7.5 : 11.5;
     car.steerSmoothed += (rawSteerIn - car.steerSmoothed) * Math.min(1, dt * steerLerp);
     if (Math.abs(car.steerSmoothed) < 0.004 && rawSteerIn === 0) car.steerSmoothed = 0;
     const steerIn = car.steerSmoothed;
@@ -704,10 +704,12 @@ async function boot() {
       elWheel.style.transform = `rotate(${(-steerIn * 115).toFixed(1)}deg)`;
     }
 
-    const throttle = Math.max(keys.up ? 1 : 0, gp ? gp.gas : 0);
+    const rawThrottle = Math.max(keys.up ? 1 : 0, gp ? gp.gas : 0);
     const brake = Math.max(keys.down ? 1 : 0, gp ? gp.brk : 0);
     const driftKey = keys.drift || (gp ? gp.drift : false);
-    const nitroOn = (keys.nitro || (gp ? gp.nitro : false)) && car.nitro > 0.04 && throttle > 0;
+    // NOS button works standalone on mobile (no need to hold GAS simultaneously!)
+    const nitroOn = (keys.nitro || (gp ? gp.nitro : false)) && car.nitro > 0.02 && !brake;
+    const throttle = nitroOn ? 1 : rawThrottle;
 
     if (prevThrottle > 0.5 && throttle < 0.1 && car.speed > 38) {
       car.flameTimer = Math.max(car.flameTimer, 0.24);
@@ -716,10 +718,10 @@ async function boot() {
     prevThrottle = throttle;
 
     const draftMult = car.slipstream ? 1.14 : 1.0;
-    const topSpeed = (nitroOn ? 94 : 76) * (car.slipstream ? 1.06 : 1.0);
-    const accel = (nitroOn ? 40 : 25) * draftMult;
+    const topSpeed = (nitroOn ? 108 : 78) * (car.slipstream ? 1.06 : 1.0);
+    const accel = (nitroOn ? 56 : 26) * draftMult;
     if (throttle) {
-      const curve = Math.max(0.24, 1 - (car.speed / topSpeed) * 0.72);
+      const curve = Math.max(0.28, 1 - (car.speed / topSpeed) * 0.68);
       car.speed += accel * curve * dt;
     } else {
       car.speed *= Math.exp(-0.42 * dt);
@@ -737,11 +739,11 @@ async function boot() {
     car.flameTimer = Math.max(0, car.flameTimer - dt);
 
     const speedFactor = Math.min(1, Math.abs(car.speed) / 14);
-    const highSpeedDamp = 1 - Math.min(0.52, Math.abs(car.speed) / 145);
-    car.steerAngle += (steerIn * 0.42 - car.steerAngle) * Math.min(1, dt * 12);
+    const highSpeedDamp = 1 - Math.min(0.66, Math.abs(car.speed) / 105);
+    car.steerAngle += (steerIn * 0.38 - car.steerAngle) * Math.min(1, dt * 10);
 
-    const driftActive = (driftKey || (Math.abs(steerIn) > 0.54 && car.speed > 36 && wetMode)) && car.speed > 18;
-    const turnRate = steerIn * (driftActive ? 2.08 : 1.48) * speedFactor * highSpeedDamp * (car.speed >= 0 ? 1 : -1);
+    const driftActive = (driftKey || (Math.abs(steerIn) > 0.62 && car.speed > 38 && wetMode)) && car.speed > 18;
+    const turnRate = steerIn * (driftActive ? 1.58 : 1.06) * speedFactor * highSpeedDamp * (car.speed >= 0 ? 1 : -1);
     car.yaw += turnRate * dt;
 
     const targetDrift = driftActive ? steerIn * 0.29 : steerIn * 0.04 * speedFactor;
@@ -765,15 +767,20 @@ async function boot() {
 
     const near = spline.nearestPoint(car.x, car.z, car.splineIdx);
     car.splineIdx = near.idx;
-    // ZERO shoulder drag: ride the full paved shoulder & apex kerbs at 100% speed!
-    const maxLat = world.cfg.roadHalfWidth + 0.55;
+    // Exact solid guardrail inner face minus 1.18x car half-width (1.36m) — NEVER pass through rail, ZERO shoulder drag!
+    const railInner = world.cfg.roadHalfWidth + (world.cfg.barrierStyle === 'jersey' ? 0.82 : 0.96);
+    const maxLat = railInner - 1.36;
     if (Math.abs(near.lateral) > maxLat) {
       const sign = Math.sign(near.lateral);
       const push = Math.abs(near.lateral) - maxLat;
       car.x -= near.right[0] * sign * push;
       car.z -= near.right[2] * sign * push;
-      car.speed *= 0.996;
-      car.driftAngle *= 0.88;
+      // Align nose smoothly along the guardrail tangent so you glide at 100% speed with ZERO drag!
+      let yawErr = near.sample.yaw - car.yaw;
+      while (yawErr > Math.PI) yawErr -= Math.PI * 2;
+      while (yawErr < -Math.PI) yawErr += Math.PI * 2;
+      car.yaw += yawErr * Math.min(1, dt * 10);
+      car.driftAngle *= 0.85;
     }
 
     const targetY = near.y + 0.08;
@@ -1080,6 +1087,8 @@ async function boot() {
     setQuality(q) { quality = q; renderFrame(); },
     setControlMode(m) { setControlMode(m, true); renderFrame(); },
     setFxMode(m) { if (FX_ORDER.includes(m)) { fxMode = m; syncFxUI(); renderFrame(); } },
+    testNitroStandalone() { playing = true; elSplash.classList.add('hidden'); car.speed = 20; car.nitro = 1.0; keys.up = false; keys.nitro = true; for (let i = 0; i < 30; i++) { simTime += 0.033; stepPhysics(0.033); } keys.nitro = false; return { speedKmh: Math.round(car.speed * 3.6), nitroLeft: +car.nitro.toFixed(2), flameTimer: +car.flameTimer.toFixed(2) }; },
+    testGuardrailNoDrag() { playing = true; elSplash.classList.add('hidden'); car.speed = 65; keys.up = true; keys.right = true; for (let i = 0; i < 40; i++) { simTime += 0.033; stepPhysics(0.033); } keys.right = false; const near = spline.nearestPoint(car.x, car.z, car.splineIdx); const railInner = world.cfg.roadHalfWidth + (world.cfg.barrierStyle === 'jersey' ? 0.82 : 0.96); return { speedKmh: Math.round(car.speed * 3.6), lateral: +near.lateral.toFixed(2), maxLat: +(railInner - 1.36).toFixed(2), railInner: +railInner.toFixed(2), clippedThrough: Math.abs(near.lateral) + 1.36 > railInner + 0.05 }; },
     triggerImpactDemo(side = 'left') { if (side === 'right') { impactRightTimer = 0.6; if (elImpactRight) elImpactRight.classList.add('hit'); showBanner('DOOR CONTACT RIGHT — STEER LEFT', '#ff9e38'); } else { impactLeftTimer = 0.6; if (elImpactLeft) elImpactLeft.classList.add('hit'); showBanner('DOOR CONTACT LEFT — STEER RIGHT', '#ff9e38'); } },
     driveDemo(speedMps = 56, nitro = true, steerVal = 0, drift = false) {
       playing = true;
